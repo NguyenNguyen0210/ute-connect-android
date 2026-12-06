@@ -64,20 +64,20 @@ Dự án áp dụng mô hình **Zero-Coupling Vertical Slice**: mỗi thành vi�
 
 ### Bảng phân chia công việc (`T00` – `T11`)
 
-| Task | Nội dung & Màn hình | Phụ trách | Mức độ | Nhánh Git |
-| :--- | :--- | :---: | :---: | :--- |
-| `T00` | Base Project, Design System, `nav_graph` 20 màn, `core/`, Firebase & Cloudflare R2 | **TV1** | Bắt buộc | `main` / `develop` |
-| `T01` | `01` Đăng nhập · `02` Đăng ký · `06` Khởi tạo hồ sơ (Onboarding) | **TV1** | Bắt buộc | `feat/T01-auth-onboarding` |
-| `T02` | `03` Xác minh email (OTP) · `04` Quên mật khẩu · `05` Đặt lại mật khẩu | **TV1** | Mở rộng | `feat/T02-verify-reset-pw` |
-| `T03` | `16` Chỉnh sửa hồ sơ (upload avatar R2) · `18` Cài đặt | **TV1** | Bắt buộc | `feat/T03-edit-profile-settings` |
-| `T10` | `19` Bảo mật tài khoản (2 BottomSheet) · `20` Nội quy & quyền riêng tư | **TV1** | Mở rộng | `feat/T10-security-legal` |
-| `T04` | `07` Trang chủ (3 tab lọc) · `08` Chi tiết bài viết (upvote & bình luận) | **TV2** | Bắt buộc | `feat/T04-home-post-detail` |
-| `T05` | `12` Tạo / sửa bài viết (chọn cộng đồng, tối đa 5 thẻ, upload ảnh R2) | **TV2** | Bắt buộc | `feat/T05-create-post` |
-| `T06` | `09` Khám phá cộng đồng · `10` Chi tiết cộng đồng (3 tab) | **TV2** | Bắt buộc | `feat/T06-communities` |
-| `T07` | `11` Trang thẻ (`#IT002`) · `13` Tìm kiếm (+ lịch sử gần đây) | **TV2** | Mở rộng | `feat/T07-tag-search` |
-| `T08` | `15` Hồ sơ cá nhân (Bài viết / Bình luận) · `17` Bài đã lưu | **TV2** | Bắt buộc | `feat/T08-profile-saved` |
-| `T09` | `14` Thông báo (Tất cả / Chưa đọc / Đọc tất cả) | **TV2** | Mở rộng | `feat/T09-notifications` |
-| `T11` | Tắt `DEV_BYPASS_AUTH`, kiểm thử End-to-End 20 màn, hoàn thiện & bảo vệ | **TV1 + TV2** | Bắt buộc | `chore/T11-integration-qa` |
+| Task | Nội dung & Màn hình | Phụ trách | Nhánh Git |
+| :--- | :--- | :---: | :--- |
+| `T00` | Base Project, Design System, `nav_graph` 20 màn, `core/`, Firebase & Cloudflare R2 | **TV1** | `main` / `develop` |
+| `T01` | `01` Đăng nhập · `02` Đăng ký · `06` Khởi tạo hồ sơ (Onboarding) | **TV1** | `feat/T01-auth-onboarding` |
+| `T02` | `03` Xác minh email (OTP) · `04` Quên mật khẩu · `05` Đặt lại mật khẩu | **TV1** | `feat/T02-verify-reset-pw` |
+| `T03` | `16` Chỉnh sửa hồ sơ (upload avatar R2) · `18` Cài đặt | **TV1** | `feat/T03-edit-profile-settings` |
+| `T10` | `19` Bảo mật tài khoản (2 BottomSheet) · `20` Nội quy & quyền riêng tư | **TV1** | `feat/T10-security-legal` |
+| `T04` | `07` Trang chủ (3 tab lọc) · `08` Chi tiết bài viết (upvote & bình luận) | **TV2** | `feat/T04-home-post-detail` |
+| `T05` | `12` Tạo / sửa bài viết (chọn cộng đồng, tối đa 5 thẻ, upload ảnh R2) | **TV2** | `feat/T05-create-post` |
+| `T06` | `09` Khám phá cộng đồng · `10` Chi tiết cộng đồng (3 tab) | **TV2** | `feat/T06-communities` |
+| `T07` | `11` Trang thẻ (`#IT002`) · `13` Tìm kiếm (+ lịch sử gần đây) | **TV2** | `feat/T07-tag-search` |
+| `T08` | `15` Hồ sơ cá nhân (Bài viết / Bình luận) · `17` Bài đã lưu | **TV2** | `feat/T08-profile-saved` |
+| `T09` | `14` Thông báo (Tất cả / Chưa đọc / Đọc tất cả) | **TV2** | `feat/T09-notifications` |
+| `T11` | Tắt `DEV_BYPASS_AUTH`, kiểm thử End-to-End 20 màn, hoàn thiện & bảo vệ | **TV1 + TV2** | `chore/T11-integration-qa` |
 
 ---
 

@@ -21,23 +21,20 @@
 
 ## Tổng quan 12 Task (`T00` – `T11`)
 
-- **Bắt buộc để demo (MVP)**: `T00`, `T01`, `T03`, `T04`, `T05`, `T06`, `T08`, `T11`
-- **Mở rộng (Đủ 20/20 màn hình & ăn điểm)**: `T02`, `T07`, `T09`, `T10`
-
-| ID | Công việc / Đầu ra | Owner | Nhóm | Phụ thuộc | Nhánh Git | Trạng thái |
-| :--- | :--- | :---: | :---: | :---: | :--- | :---: |
-| `T00` | Dựng Base Project, Design System, `nav_graph` 20 màn, `SessionManager`, `PostAdapter`, `DemoDataSeeder`, `README.md`, `TASKS.md` | TV1 | Bắt buộc | — | `main` & `develop` | `DONE` |
-| `T01` | Màn `01` Đăng nhập, `02` Đăng ký, `06` Onboarding | TV1 | Bắt buộc | `T00` | `feat/T01-auth-onboarding` | `TODO` |
-| `T02` | Màn `03` Xác minh email (OTP hybrid), `04` Quên MK, `05` Đặt lại MK | TV1 | Mở rộng | `T01` | `feat/T02-verify-reset-pw` | `TODO` |
-| `T03` | Màn `16` Chỉnh sửa hồ sơ (upload avatar Cloudflare R2) & `18` Cài đặt | TV1 | Bắt buộc | `T00` | `feat/T03-edit-profile-settings` | `TODO` |
-| `T04` | Màn `07` Trang chủ (3 tab lọc) & `08` Chi tiết bài viết (upvote/comment) | TV2 | Bắt buộc | `T00` | `feat/T04-home-post-detail` | `TODO` |
-| `T05` | Màn `12` Tạo / sửa bài viết (chọn cộng đồng, tối đa 5 thẻ, upload ảnh) | TV2 | Bắt buộc | `T04` | `feat/T05-create-post` | `TODO` |
-| `T06` | Màn `09` Khám phá cộng đồng & `10` Chi tiết cộng đồng (3 tab) | TV2 | Bắt buộc | `T00` | `feat/T06-communities` | `TODO` |
-| `T07` | Màn `11` Trang thẻ (`#IT002`) & `13` Tìm kiếm (+ lịch sử cục bộ) | TV2 | Mở rộng | `T04` | `feat/T07-tag-search` | `TODO` |
-| `T08` | Màn `15` Hồ sơ cá nhân (tab Bài viết / Bình luận) & `17` Bài đã lưu | TV2 | Bắt buộc | `T04` | `feat/T08-profile-saved` | `TODO` |
-| `T09` | Màn `14` Thông báo (Tất cả / Chưa đọc / Đọc tất cả) | TV2 | Mở rộng | `T04` | `feat/T09-notifications` | `TODO` |
-| `T10` | Màn `19` Bảo mật tài khoản (2 BottomSheet) & `20` Nội quy | TV1 | Mở rộng | `T03` | `feat/T10-security-legal` | `TODO` |
-| `T11` | Tắt `DEV_BYPASS_AUTH`, test end-to-end 20 màn, fix bug, báo cáo & demo | TV1 + TV2 | Bắt buộc | `T01`–`T10` | `chore/T11-integration-qa` | `TODO` |
+| ID | Công việc / Đầu ra | Owner | Phụ thuộc | Nhánh Git | Trạng thái |
+| :--- | :--- | :---: | :---: | :--- | :---: |
+| `T00` | Dựng Base Project, Design System, `nav_graph` 20 màn, `SessionManager`, `PostAdapter`, `DemoDataSeeder`, `README.md`, `TASKS.md` | TV1 | — | `main` & `develop` | `DONE` |
+| `T01` | Màn `01` Đăng nhập, `02` Đăng ký, `06` Onboarding | TV1 | `T00` | `feat/T01-auth-onboarding` | `TODO` |
+| `T02` | Màn `03` Xác minh email (OTP hybrid), `04` Quên MK, `05` Đặt lại MK | TV1 | `T01` | `feat/T02-verify-reset-pw` | `TODO` |
+| `T03` | Màn `16` Chỉnh sửa hồ sơ (upload avatar Cloudflare R2) & `18` Cài đặt | TV1 | `T00` | `feat/T03-edit-profile-settings` | `TODO` |
+| `T04` | Màn `07` Trang chủ (3 tab lọc) & `08` Chi tiết bài viết (upvote/comment) | TV2 | `T00` | `feat/T04-home-post-detail` | `TODO` |
+| `T05` | Màn `12` Tạo / sửa bài viết (chọn cộng đồng, tối đa 5 thẻ, upload ảnh) | TV2 | `T04` | `feat/T05-create-post` | `TODO` |
+| `T06` | Màn `09` Khám phá cộng đồng & `10` Chi tiết cộng đồng (3 tab) | TV2 | `T00` | `feat/T06-communities` | `TODO` |
+| `T07` | Màn `11` Trang thẻ (`#IT002`) & `13` Tìm kiếm (+ lịch sử cục bộ) | TV2 | `T04` | `feat/T07-tag-search` | `TODO` |
+| `T08` | Màn `15` Hồ sơ cá nhân (tab Bài viết / Bình luận) & `17` Bài đã lưu | TV2 | `T04` | `feat/T08-profile-saved` | `TODO` |
+| `T09` | Màn `14` Thông báo (Tất cả / Chưa đọc / Đọc tất cả) | TV2 | `T04` | `feat/T09-notifications` | `TODO` |
+| `T10` | Màn `19` Bảo mật tài khoản (2 BottomSheet) & `20` Nội quy | TV1 | `T03` | `feat/T10-security-legal` | `TODO` |
+| `T11` | Tắt `DEV_BYPASS_AUTH`, test end-to-end 20 màn, fix bug, báo cáo & demo | TV1 + TV2 | `T01`–`T10` | `chore/T11-integration-qa` | `TODO` |
 
 ---
 
