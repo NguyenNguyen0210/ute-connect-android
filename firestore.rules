@@ -10,7 +10,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Users & user subcollections (savedPosts, notifications, sessions)
+    // Users & user subcollections (savedPosts, notifications, sessions, verificationCodes)
     match /users/{uid} {
       allow read: if isSignedIn();
       allow create, update: if isOwner(uid);
@@ -24,6 +24,9 @@ service cloud.firestore {
         allow create: if isSignedIn();
       }
       match /sessions/{sessionId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /verificationCodes/{codeId} {
         allow read, write: if isOwner(uid);
       }
     }
@@ -63,6 +66,11 @@ service cloud.firestore {
         allow read: if isSignedIn();
         allow write: if isOwner(uid);
       }
+    }
+
+    // Collection group query for Profile -> Comments tab (Screen 15)
+    match /{path=**}/comments/{commentId} {
+      allow read: if true;
     }
   }
 }

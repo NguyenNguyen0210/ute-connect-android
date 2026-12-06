@@ -2,7 +2,8 @@
 
 Ứng dụng mạng xã hội / diễn đàn cộng đồng dành cho sinh viên trường Đại học Sư phạm Kỹ thuật TP.HCM (**HCMUTE**), xây dựng theo 20 màn hình thiết kế trên Figma bằng **Android Java**, **Material Components 3**, **Jetpack Navigation Component** và **Firebase** (Authentication, Cloud Firestore, Storage).
 
-> Xem bảng phân công công việc, tiêu chí hoàn thành (DoD) và quy trình Pull Request tại **[TASKS.md](./TASKS.md)**.
+> - Bảng phân công công việc, DoD & quy trình PR: **[TASKS.md](./TASKS.md)**
+> - Hướng dẫn thiết lập Firebase, Rules, Indexes & Seed Data chi tiết: **[docs/FIREBASE_SETUP.md](./docs/FIREBASE_SETUP.md)**
 
 ---
 

@@ -15,7 +15,8 @@
 *.class
 *.keystore
 *.jks
-# Local git credentials (never commit secrets)
+# Local git credentials & local Firebase project alias (never commit)
 .git-credentials
+.firebaserc
 # Uncomment below if repository is made Public:
 # app/google-services.json
