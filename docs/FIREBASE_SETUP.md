@@ -1,6 +1,9 @@
-# Hướng Dẫn Thiết Lập Hạ Tầng Firebase — UTE Connect (Gói Miễn Phí Spark)
+# Tài Liệu Vận Hành Hạ Tầng Firebase — UTE Connect (Gói Miễn Phí Spark)
 
-Tài liệu này giúp **TV1** khởi tạo 1 dự án Firebase chung cho cả nhóm hoàn toàn trên **gói Spark miễn phí** (chỉ dùng **Authentication + Cloud Firestore**; phần lưu ảnh dùng **Cloudflare R2** — xem [CLOUDFLARE_R2_SETUP.md](./CLOUDFLARE_R2_SETUP.md)).
+> **TRẠNG THÁI: ĐÃ THIẾT LẬP & DEPLOY XONG BỞI TV1**
+> - Project Firebase **`ute-connect`**, file `app/google-services.json`, Cloud Firestore `(default)` (`asia-southeast1`), `firestore.rules` và 9 indexes **đã được cấu hình sẵn trong repo**.
+> - **Thành viên 2 (TV2) KHÔNG cần làm theo các bước tạo mới bên dưới** — chỉ cần làm theo 3 bước chạy nhanh trong [README.md](../README.md).
+> - Tài liệu này chỉ dùng để lưu trữ hoặc khi cần deploy lại `firestore.rules` / `firestore.indexes.json` hoặc dựng mới trên tài khoản khác.
 
 ---
 
@@ -26,7 +29,7 @@ Tài liệu này giúp **TV1** khởi tạo 1 dự án Firebase chung cho cả n
      ```powershell
      .\gradlew.bat signingReport
      ```
-3. Tải file **`google-services.json`** và đặt vào **`app/google-services.json`** (xem mẫu cấu trúc tại [app/google-services.json.example](../app/google-services.json.example)).
+3. Tải file **`google-services.json`** và đặt vào **`app/google-services.json`** *(đã có sẵn trong repo Private)*.
 4. Chạy **Gradle Sync** trong Android Studio — `app/build.gradle` sẽ tự động áp dụng plugin `com.google.gms.google-services` ngay khi thấy file này.
 
 > **Chia sẻ cho Thành viên 2**:

@@ -1,6 +1,9 @@
-# Hướng Dẫn Thiết Lập Cloudflare R2 Lưu Ảnh — UTE Connect
+# Tài Liệu Vận Hành Cloudflare R2 Lưu Ảnh — UTE Connect
 
-Để **không cần nâng cấp gói Firebase Blaze** (Firebase Storage yêu cầu trả phí), toàn bộ ảnh đại diện (`avatars/`) và ảnh bài viết (`posts/`) của UTE Connect được lưu trên **Cloudflare R2** (gói miễn phí 10 GB/tháng, 0 phí băng thông egress) thông qua một **Cloudflare Worker** gọn nhẹ đặt sẵn tại [infra/r2-worker/](../infra/r2-worker/).
+> **TRẠNG THÁI: ĐÃ TẠO BUCKET & DEPLOY WORKER XONG BỞI TV1**
+> - Bucket R2 **`ute-connect-media`** (APAC) và Worker proxy `ute-connect-r2-worker` **đã hoạt động sẵn**.
+> - **Thành viên 2 (TV2) KHÔNG cần tạo bucket hay deploy lại Worker** — chỉ cần dán 2 dòng `R2_UPLOAD_ENDPOINT` và `R2_UPLOAD_API_KEY` (TV1 gửi riêng) vào `local.properties` theo [README.md](../README.md).
+> - Tài liệu này chỉ dùng để tham khảo kiến trúc hoặc khi TV1 cần cập nhật/deploy lại Worker tại [infra/r2-worker/](../infra/r2-worker/).
 
 ---
 
