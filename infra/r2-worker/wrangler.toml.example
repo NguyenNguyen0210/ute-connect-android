@@ -1,0 +1,12 @@
+name = "ute-connect-r2-worker"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[r2_buckets]]
+binding = "UTE_BUCKET"
+bucket_name = "ute-connect-media"
+
+[vars]
+# Optional: set custom public R2 domain (e.g. https://pub-xxxx.r2.dev).
+# If left empty, the Worker serves images directly via https://<worker-host>/files/<key>.
+PUBLIC_BASE_URL = ""

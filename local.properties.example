@@ -1,0 +1,6 @@
+# Copy to local.properties (gitignored) and fill in your machine SDK path & R2 Worker config
+sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+
+# Cloudflare R2 Worker upload proxy (see docs/CLOUDFLARE_R2_SETUP.md)
+R2_UPLOAD_ENDPOINT=https://ute-connect-r2-worker.YOUR_SUBDOMAIN.workers.dev
+R2_UPLOAD_API_KEY=REPLACE_WITH_YOUR_UPLOAD_API_KEY

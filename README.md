@@ -1,16 +1,18 @@
 # UTE Connect — Đồ Án Cuối Kỳ Lập Trình Di Động (Android Java + Firebase)
 
-Ứng dụng mạng xã hội / diễn đàn cộng đồng dành cho sinh viên trường Đại học Sư phạm Kỹ thuật TP.HCM (**HCMUTE**), xây dựng theo 20 màn hình thiết kế trên Figma bằng **Android Java**, **Material Components 3**, **Jetpack Navigation Component** và **Firebase** (Authentication, Cloud Firestore, Storage).
+Ứng dụng mạng xã hội / diễn đàn cộng đồng dành cho sinh viên trường Đại học Sư phạm Kỹ thuật TP.HCM (**HCMUTE**), xây dựng theo 20 màn hình thiết kế trên Figma bằng **Android Java**, **Material Components 3**, **Jetpack Navigation Component**, **Firebase (Auth & Firestore — gói Spark miễn phí)** và **Cloudflare R2** (lưu ảnh miễn phí).
 
 > - Bảng phân công công việc, DoD & quy trình PR: **[TASKS.md](./TASKS.md)**
-> - Hướng dẫn thiết lập Firebase, Rules, Indexes & Seed Data chi tiết: **[docs/FIREBASE_SETUP.md](./docs/FIREBASE_SETUP.md)**
+> - Hướng dẫn thiết lập Firebase (Auth, Firestore, Rules, Indexes & Seed Data): **[docs/FIREBASE_SETUP.md](./docs/FIREBASE_SETUP.md)**
+> - Hướng dẫn thiết lập Cloudflare R2 (lưu ảnh avatar & bài viết miễn phí): **[docs/CLOUDFLARE_R2_SETUP.md](./docs/CLOUDFLARE_R2_SETUP.md)**
 
 ---
 
 ## 1. Công nghệ & Kiến trúc
 - **Ngôn ngữ**: Java 17 (Android XML + ViewBinding + Material 3)
 - **Kiến trúc**: Single-Activity (`MainActivity`) + 20 Fragments + MVVM + Vertical Slice (Zero-Coupling)
-- **Backend**: Firebase Authentication, Cloud Firestore, Firebase Storage
+- **Backend**: Firebase Authentication + Cloud Firestore (Spark miễn phí)
+- **Lưu trữ ảnh**: Cloudflare R2 thông qua Cloudflare Worker ([infra/r2-worker/](./infra/r2-worker/)) + OkHttp (`MediaStorageService`)
 - **Tải ảnh**: Glide
 
 ### Cấu trúc thư mục chống conflict Git
@@ -34,14 +36,10 @@ cd ute-connect-android
 git checkout develop
 ```
 
-### Bước 2: Gắn cấu hình Firebase (`app/google-services.json`)
-> Lưu ý: Base project **vẫn build xanh và chạy được bình thường** ngay cả khi chưa gắn `google-services.json`. Để bật dữ liệu Firestore/Auth thật:
-1. Vào [Firebase Console](https://console.firebase.google.com/) → tạo project `ute-connect`.
-2. Bật **Authentication (Email/Password)**, **Cloud Firestore** (region `asia-southeast1`), và **Storage**.
-3. Đăng ký ứng dụng Android với Package name: **`com.ute.connect`**.
-4. Tải file `google-services.json` và dán vào thư mục **`app/google-services.json`**.
-5. Copy nội dung `firestore.rules` và `storage.rules` lên tab Rules tương ứng (hoặc dùng Test mode trong quá trình dev).
-6. Mở **Project Settings → Users and permissions** để mời thành viên còn lại (quyền `Editor`).
+### Bước 2: Gắn cấu hình Firebase & Cloudflare R2
+> Lưu ý: Base project **vẫn build xanh và chạy được bình thường** ngay cả khi chưa gắn `google-services.json` hay R2.
+1. Làm theo **[docs/FIREBASE_SETUP.md](./docs/FIREBASE_SETUP.md)** để bật **Authentication + Firestore** (gói miễn phí Spark), dán `app/google-services.json` và deploy rules/indexes.
+2. Làm theo **[docs/CLOUDFLARE_R2_SETUP.md](./docs/CLOUDFLARE_R2_SETUP.md)** để tạo bucket R2 + deploy Worker và điền `R2_UPLOAD_ENDPOINT`, `R2_UPLOAD_API_KEY` vào `local.properties` (xem mẫu [local.properties.example](./local.properties.example)).
 
 ### Bước 3: Mở bằng Android Studio & Run
 - Mở thư mục `ute-connect-android` bằng Android Studio → chờ Gradle Sync hoàn tất → bấm **Run** trên Android Emulator (`API 26+`).

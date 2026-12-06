@@ -1,20 +1,19 @@
-# Hướng Dẫn Thiết Lập Hạ Tầng Firebase — UTE Connect
+# Hướng Dẫn Thiết Lập Hạ Tầng Firebase — UTE Connect (Gói Miễn Phí Spark)
 
-Tài liệu này giúp **TV1** khởi tạo 1 dự án Firebase chung cho cả nhóm (mất ~5–10 phút), deploy sẵn **Security Rules + Composite Indexes**, và kích hoạt **Seed Data** tự động cho cả 20 màn hình.
+Tài liệu này giúp **TV1** khởi tạo 1 dự án Firebase chung cho cả nhóm hoàn toàn trên **gói Spark miễn phí** (chỉ dùng **Authentication + Cloud Firestore**; phần lưu ảnh dùng **Cloudflare R2** — xem [CLOUDFLARE_R2_SETUP.md](./CLOUDFLARE_R2_SETUP.md)).
 
 ---
 
-## Bước 1: Tạo Firebase Project & Bật 3 Dịch Vụ
+## Bước 1: Tạo Firebase Project & Bật 2 Dịch Vụ (Miễn Phí)
 1. Truy cập [Firebase Console](https://console.firebase.google.com/) → **Add project** → đặt tên `ute-connect` (tắt Google Analytics cho gọn).
-2. Vào menu **Build** bên trái và bật lần lượt:
+2. Vào menu **Build** bên trái và bật:
    - **Authentication → Get started → Sign-in method**:
      - Bật **Email/Password** (cho luồng thật của TV1).
      - Bật **Anonymous** *(quan trọng cho giai đoạn dev `DEV_BYPASS_AUTH = true`, giúp TV2 ghi/đọc Firestore không bị lỗi `PERMISSION_DENIED` khi chưa có màn Login; đến Task `T11` có thể tắt đi)*.
    - **Firestore Database → Create database**:
      - Chọn location **`asia-southeast1` (Singapore)** để tốc độ tại Việt Nam nhanh nhất.
-     - Chọn **Start in production mode** (sẽ deploy `firestore.rules` ở Bước 4).
-   - **Storage → Get started**:
-     - Chọn region mặc định (khớp Firestore) để lưu ảnh avatar (`avatars/`) và ảnh bài viết (`posts/`).
+     - Chọn **Start in production mode** (sẽ deploy `firestore.rules` ở Bước 3).
+   - *(Không cần bật Firebase Storage vì dự án dùng Cloudflare R2 miễn phí).*
 
 ---
 
@@ -36,13 +35,12 @@ Tài liệu này giúp **TV1** khởi tạo 1 dự án Firebase chung cho cả n
 
 ---
 
-## Bước 3: Deploy Security Rules & Composite Indexes
+## Bước 3: Deploy Firestore Rules & Composite Indexes
 
-Repo đã chuẩn bị sẵn 3 file hạ tầng chuẩn Firebase CLI:
+Repo đã chuẩn bị sẵn các file hạ tầng chuẩn Firebase CLI:
 - [firebase.json](../firebase.json)
 - [firestore.rules](../firestore.rules)
 - [firestore.indexes.json](../firestore.indexes.json) *(9 indexes cho lọc bài viết theo cộng đồng, thẻ `#tag`, loại bài, thông báo chưa đọc, và collection-group bình luận)*
-- [storage.rules](../storage.rules)
 
 ### Cách A — Nhanh nhất bằng Firebase CLI (khuyên dùng)
 ```powershell
@@ -50,13 +48,12 @@ npm install -g firebase-tools
 firebase login
 copy .firebaserc.example .firebaserc
 # Mở .firebaserc và thay YOUR_FIREBASE_PROJECT_ID bằng Project ID thật trên Firebase Console
-firebase deploy --only firestore,storage
+firebase deploy --only firestore
 ```
 
 ### Cách B — Không dùng CLI (copy tay trên Firebase Console)
 1. Vào **Firestore Database → Rules** → dán toàn bộ nội dung [firestore.rules](../firestore.rules) → **Publish**.
-2. Vào **Storage → Rules** → dán toàn bộ nội dung [storage.rules](../storage.rules) → **Publish**.
-3. Khi app chạy các truy vấn lọc phức tạp lần đầu, nếu thấy logcat báo link tạo index, chỉ cần bấm vào link đó trên Firebase Console (hoặc dùng Cách A để tạo 1 lần toàn bộ 9 indexes).
+2. Khi app chạy các truy vấn lọc phức tạp lần đầu, nếu thấy logcat báo link tạo index, bấm vào link đó trên Firebase Console (hoặc dùng Cách A để tạo 1 lần toàn bộ 9 indexes).
 
 ---
 

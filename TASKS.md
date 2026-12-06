@@ -29,7 +29,7 @@
 | `T00` | Dựng Base Project, Design System, `nav_graph` 20 màn, `SessionManager`, `PostAdapter`, `DemoDataSeeder`, `README.md`, `TASKS.md` | TV1 | Bắt buộc | — | `main` & `develop` | `DONE` |
 | `T01` | Màn `01` Đăng nhập, `02` Đăng ký, `06` Onboarding | TV1 | Bắt buộc | `T00` | `feat/T01-auth-onboarding` | `TODO` |
 | `T02` | Màn `03` Xác minh email (OTP hybrid), `04` Quên MK, `05` Đặt lại MK | TV1 | Mở rộng | `T01` | `feat/T02-verify-reset-pw` | `TODO` |
-| `T03` | Màn `16` Chỉnh sửa hồ sơ (upload avatar Storage) & `18` Cài đặt | TV1 | Bắt buộc | `T00` | `feat/T03-edit-profile-settings` | `TODO` |
+| `T03` | Màn `16` Chỉnh sửa hồ sơ (upload avatar Cloudflare R2) & `18` Cài đặt | TV1 | Bắt buộc | `T00` | `feat/T03-edit-profile-settings` | `TODO` |
 | `T04` | Màn `07` Trang chủ (3 tab lọc) & `08` Chi tiết bài viết (upvote/comment) | TV2 | Bắt buộc | `T00` | `feat/T04-home-post-detail` | `TODO` |
 | `T05` | Màn `12` Tạo / sửa bài viết (chọn cộng đồng, tối đa 5 thẻ, upload ảnh) | TV2 | Bắt buộc | `T04` | `feat/T05-create-post` | `TODO` |
 | `T06` | Màn `09` Khám phá cộng đồng & `10` Chi tiết cộng đồng (3 tab) | TV2 | Bắt buộc | `T00` | `feat/T06-communities` | `TODO` |
@@ -67,7 +67,7 @@
 - **Figma Node ID**: `1:468` (Sửa hồ sơ), `1:541` (Cài đặt)
 - **Phạm vi file**: `feature/account/editprofile/`, `feature/account/settings/`, `res/layout/fragment_edit_profile.xml`, `fragment_settings.xml`, `bottom_sheet_notification_prefs.xml`, `strings_tv1.xml`
 - **Tiêu chí hoàn thành**:
-  - [ ] Chọn ảnh đại diện từ thư viện, upload lên `Storage/avatars/{uid}.jpg` và lưu `avatarUrl` vào `users/{uid}`.
+  - [ ] Chọn ảnh đại diện từ thư viện, upload lên Cloudflare R2 qua `MediaStorageService.getInstance().uploadAvatar(...)` và lưu `avatarUrl` vào `users/{uid}`.
   - [ ] Cập nhật tên hiển thị, giới thiệu, khoa/ngành và đồng bộ lên Firestore.
   - [ ] Cài đặt điều hướng đủ sang Bảo mật (`19`), Bài đã lưu (`17`), Nội quy (`20`), mở BottomSheet tùy chọn thông báo và hộp thoại xác nhận *Đăng xuất*.
 
@@ -88,7 +88,7 @@
 - **Tiêu chí hoàn thành**:
   - [ ] Chọn cộng đồng, chọn loại bài (*Thảo luận* / *Hỏi đáp*), nhập tiêu đề & nội dung (validate không bỏ trống).
   - [ ] Gắn tối đa 5 thẻ `#tag` (có gợi ý từ collection `tags`), cho phép xóa chip thẻ bằng `×`.
-  - [ ] Chọn ảnh đính kèm và upload lên `Storage/posts/{postId}/{uuid}.jpg`; hỗ trợ mở ở chế độ chỉnh sửa khi truyền `editPostId`.
+  - [ ] Chọn ảnh đính kèm và upload lên Cloudflare R2 qua `MediaStorageService.getInstance().uploadPostImage(...)`; hỗ trợ mở ở chế độ chỉnh sửa khi truyền `editPostId`.
 
 ### T06 — Khám phá cộng đồng (09) & Chi tiết cộng đồng (10)
 - **Owner**: TV2 · **Reviewer**: TV1

@@ -8,12 +8,10 @@ import androidx.annotation.Nullable;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.storage.FirebaseStorage;
 
 /**
- * [BASE] Singleton wrapper around Firebase services.
- * Safely detects whether app/google-services.json has been configured so the Base app
- * can still build and run cleanly before Firebase setup.
+ * [BASE] Singleton wrapper around Firebase services (Auth & Cloud Firestore — Spark free plan).
+ * Media uploads (avatars & post images) are handled separately by MediaStorageService (Cloudflare R2).
  */
 public final class FirebaseService {
     private static final String TAG = "FirebaseService";
@@ -22,7 +20,6 @@ public final class FirebaseService {
     private final boolean configured;
     @Nullable private final FirebaseAuth auth;
     @Nullable private final FirebaseFirestore firestore;
-    @Nullable private final FirebaseStorage storage;
 
     private FirebaseService(Context context) {
         boolean hasApp = !FirebaseApp.getApps(context).isEmpty();
@@ -39,11 +36,9 @@ public final class FirebaseService {
         if (configured) {
             this.auth = FirebaseAuth.getInstance();
             this.firestore = FirebaseFirestore.getInstance();
-            this.storage = FirebaseStorage.getInstance();
         } else {
             this.auth = null;
             this.firestore = null;
-            this.storage = null;
         }
     }
 
@@ -72,10 +67,5 @@ public final class FirebaseService {
     @Nullable
     public FirebaseFirestore getFirestore() {
         return firestore;
-    }
-
-    @Nullable
-    public FirebaseStorage getStorage() {
-        return storage;
     }
 }

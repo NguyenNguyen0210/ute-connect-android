@@ -15,8 +15,11 @@
 *.class
 *.keystore
 *.jks
-# Local git credentials & local Firebase project alias (never commit)
+# Local git credentials, Firebase project alias & Cloudflare Worker local config
 .git-credentials
 .firebaserc
+infra/r2-worker/wrangler.toml
+infra/r2-worker/node_modules
+infra/r2-worker/.wrangler
 # Uncomment below if repository is made Public:
 # app/google-services.json
