@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [BASE - SHARED] Do not edit during feature sprints; use strings_tv1.xml or strings_tv2.xml -->
+    <string name="app_name">UTE Connect</string>
+    <string name="brand_short">UTE</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_communities">Cộng đồng</string>
+    <string name="nav_notifications">Thông báo</string>
+    <string name="nav_profile">Cá nhân</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Lưu</string>
+    <string name="action_saved">Đã lưu</string>
+    <string name="action_create_post">Tạo bài viết</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="placeholder_todo_hint">Màn hình Base (T00) — Sẵn sàng để triển khai chi tiết theo TASKS.md</string>
+</resources>

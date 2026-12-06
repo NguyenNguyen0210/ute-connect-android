@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand & Accent (from Figma UTE-Connect) -->
+    <color name="ute_primary">#2563EB</color>
+    <color name="ute_primary_dark">#1D4ED8</color>
+    <color name="ute_primary_soft">#EAF2FF</color>
+
+    <!-- Surfaces & Neutrals -->
+    <color name="ute_background">#F5F8FC</color>
+    <color name="ute_surface">#FFFFFF</color>
+    <color name="ute_divider">#DDE5F0</color>
+
+    <!-- Typography -->
+    <color name="ute_text_primary">#14243B</color>
+    <color name="ute_text_secondary">#64748B</color>
+    <color name="ute_white">#FFFFFF</color>
+
+    <!-- Semantic -->
+    <color name="ute_success">#16A34A</color>
+    <color name="ute_warning">#D97706</color>
+    <color name="ute_danger">#DC2626</color>
+</resources>

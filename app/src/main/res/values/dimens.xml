@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Radii (from Figma UTE-Connect) -->
+    <dimen name="radius_input">10dp</dimen>
+    <dimen name="radius_button">12dp</dimen>
+    <dimen name="radius_card">14dp</dimen>
+    <dimen name="radius_pill">16dp</dimen>
+    <dimen name="radius_logo">28dp</dimen>
+
+    <!-- Spacing -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">12dp</dimen>
+    <dimen name="spacing_lg">16dp</dimen>
+    <dimen name="spacing_xl">24dp</dimen>
+
+    <!-- Component Sizes -->
+    <dimen name="height_input">52dp</dimen>
+    <dimen name="height_button">48dp</dimen>
+    <dimen name="size_avatar_sm">34dp</dimen>
+    <dimen name="size_avatar_lg">72dp</dimen>
+    <dimen name="size_logo_auth">104dp</dimen>
+    <dimen name="size_fab">54dp</dimen>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [TV1 ONLY] Account, Auth, Onboarding, Edit Profile, Settings, Security, Legal -->
+    <string name="tv1_screen_login">01 · Đăng nhập</string>
+    <string name="tv1_screen_register">02 · Đăng ký</string>
+    <string name="tv1_screen_verify">03 · Xác minh email</string>
+    <string name="tv1_screen_forgot">04 · Quên mật khẩu</string>
+    <string name="tv1_screen_reset">05 · Đặt lại mật khẩu</string>
+    <string name="tv1_screen_onboarding">06 · Khởi tạo hồ sơ</string>
+    <string name="tv1_screen_edit_profile">16 · Chỉnh sửa hồ sơ</string>
+    <string name="tv1_screen_settings">18 · Cài đặt</string>
+    <string name="tv1_screen_security">19 · Bảo mật tài khoản</string>
+    <string name="tv1_screen_legal">20 · Nội quy &amp; quyền riêng tư</string>
+</resources>

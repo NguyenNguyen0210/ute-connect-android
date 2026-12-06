@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [TV2 ONLY] Feed, Post Detail, Create Post, Communities, Tag, Search, Notifications, Profile, Saved -->
+    <string name="tv2_screen_home">07 · Trang chủ</string>
+    <string name="tv2_screen_post_detail">08 · Chi tiết bài viết</string>
+    <string name="tv2_screen_communities">09 · Khám phá cộng đồng</string>
+    <string name="tv2_screen_community_detail">10 · Chi tiết cộng đồng</string>
+    <string name="tv2_screen_tag_detail">11 · Trang thẻ</string>
+    <string name="tv2_screen_create_post">12 · Tạo / sửa bài viết</string>
+    <string name="tv2_screen_search">13 · Tìm kiếm</string>
+    <string name="tv2_screen_notifications">14 · Thông báo</string>
+    <string name="tv2_screen_profile">15 · Hồ sơ cá nhân</string>
+    <string name="tv2_screen_saved">17 · Bài đã lưu</string>
+</resources>

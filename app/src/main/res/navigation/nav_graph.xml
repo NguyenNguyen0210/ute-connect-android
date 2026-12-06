@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFeedFragment">
+
+    <!-- =========================================================
+         [TV1] AUTH & ONBOARDING (Screens 01 - 06)
+         ========================================================= -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.ute.connect.feature.account.auth.LoginFragment"
+        android:label="@string/tv1_screen_login">
+        <action
+            android:id="@+id/action_login_to_register"
+            app:destination="@id/registerFragment" />
+        <action
+            android:id="@+id/action_login_to_forgot"
+            app:destination="@id/forgotPasswordFragment" />
+        <action
+            android:id="@+id/action_login_to_onboarding"
+            app:destination="@id/onboardingFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_login_to_home"
+            app:destination="@id/homeFeedFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.ute.connect.feature.account.auth.RegisterFragment"
+        android:label="@string/tv1_screen_register">
+        <action
+            android:id="@+id/action_register_to_verify"
+            app:destination="@id/verifyEmailFragment" />
+        <action
+            android:id="@+id/action_register_to_login"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/verifyEmailFragment"
+        android:name="com.ute.connect.feature.account.auth.VerifyEmailFragment"
+        android:label="@string/tv1_screen_verify">
+        <argument
+            android:name="email"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_verify_to_onboarding"
+            app:destination="@id/onboardingFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/forgotPasswordFragment"
+        android:name="com.ute.connect.feature.account.auth.ForgotPasswordFragment"
+        android:label="@string/tv1_screen_forgot">
+        <action
+            android:id="@+id/action_forgot_to_reset"
+            app:destination="@id/resetPasswordFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/resetPasswordFragment"
+        android:name="com.ute.connect.feature.account.auth.ResetPasswordFragment"
+        android:label="@string/tv1_screen_reset">
+        <argument
+            android:name="oobCode"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_reset_to_login"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="com.ute.connect.feature.account.auth.OnboardingFragment"
+        android:label="@string/tv1_screen_onboarding">
+        <!-- Cross-slice route #1: TV1 -> TV2 -->
+        <action
+            android:id="@+id/action_onboarding_to_home"
+            app:destination="@id/homeFeedFragment"
+            app:popUpTo="@id/onboardingFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <!-- =========================================================
+         [TV2] FEED, POSTS, COMMUNITIES, TAGS, SEARCH, NOTIFICATIONS, PROFILE, SAVED
+         (Screens 07 - 15, 17)
+         ========================================================= -->
+    <fragment
+        android:id="@+id/homeFeedFragment"
+        android:name="com.ute.connect.feature.social.feed.HomeFeedFragment"
+        android:label="@string/tv2_screen_home">
+        <action
+            android:id="@+id/action_home_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+        <action
+            android:id="@+id/action_home_to_search"
+            app:destination="@id/searchFragment" />
+        <action
+            android:id="@+id/action_home_to_createPost"
+            app:destination="@id/createPostFragment" />
+        <action
+            android:id="@+id/action_home_to_tagDetail"
+            app:destination="@id/tagDetailFragment" />
+        <action
+            android:id="@+id/action_home_to_communityDetail"
+            app:destination="@id/communityDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/postDetailFragment"
+        android:name="com.ute.connect.feature.social.feed.PostDetailFragment"
+        android:label="@string/tv2_screen_post_detail">
+        <argument
+            android:name="postId"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_postDetail_to_tagDetail"
+            app:destination="@id/tagDetailFragment" />
+        <action
+            android:id="@+id/action_postDetail_to_editPost"
+            app:destination="@id/createPostFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/communitiesFragment"
+        android:name="com.ute.connect.feature.social.community.CommunitiesFragment"
+        android:label="@string/tv2_screen_communities">
+        <action
+            android:id="@+id/action_communities_to_communityDetail"
+            app:destination="@id/communityDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/communityDetailFragment"
+        android:name="com.ute.connect.feature.social.community.CommunityDetailFragment"
+        android:label="@string/tv2_screen_community_detail">
+        <argument
+            android:name="communitySlug"
+            app:argType="string"
+            android:defaultValue="ute-cntt" />
+        <action
+            android:id="@+id/action_communityDetail_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+        <action
+            android:id="@+id/action_communityDetail_to_createPost"
+            app:destination="@id/createPostFragment" />
+        <action
+            android:id="@+id/action_communityDetail_to_tagDetail"
+            app:destination="@id/tagDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/tagDetailFragment"
+        android:name="com.ute.connect.feature.social.feed.TagDetailFragment"
+        android:label="@string/tv2_screen_tag_detail">
+        <argument
+            android:name="tagSlug"
+            app:argType="string"
+            android:defaultValue="it002" />
+        <action
+            android:id="@+id/action_tagDetail_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/createPostFragment"
+        android:name="com.ute.connect.feature.social.feed.CreatePostFragment"
+        android:label="@string/tv2_screen_create_post">
+        <argument
+            android:name="communitySlug"
+            app:argType="string"
+            android:defaultValue="" />
+        <argument
+            android:name="editPostId"
+            app:argType="string"
+            android:defaultValue="" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/searchFragment"
+        android:name="com.ute.connect.feature.social.feed.SearchFragment"
+        android:label="@string/tv2_screen_search">
+        <action
+            android:id="@+id/action_search_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+        <action
+            android:id="@+id/action_search_to_tagDetail"
+            app:destination="@id/tagDetailFragment" />
+        <action
+            android:id="@+id/action_search_to_communityDetail"
+            app:destination="@id/communityDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/notificationsFragment"
+        android:name="com.ute.connect.feature.social.notification.NotificationsFragment"
+        android:label="@string/tv2_screen_notifications">
+        <action
+            android:id="@+id/action_notifications_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.ute.connect.feature.social.profile.ProfileFragment"
+        android:label="@string/tv2_screen_profile">
+        <!-- Cross-slice route #2: TV2 -> TV1 -->
+        <action
+            android:id="@+id/action_profile_to_editProfile"
+            app:destination="@id/editProfileFragment" />
+        <action
+            android:id="@+id/action_profile_to_settings"
+            app:destination="@id/settingsFragment" />
+        <action
+            android:id="@+id/action_profile_to_saved"
+            app:destination="@id/savedPostsFragment" />
+        <action
+            android:id="@+id/action_profile_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/savedPostsFragment"
+        android:name="com.ute.connect.feature.social.profile.SavedPostsFragment"
+        android:label="@string/tv2_screen_saved">
+        <action
+            android:id="@+id/action_saved_to_postDetail"
+            app:destination="@id/postDetailFragment" />
+    </fragment>
+
+    <!-- =========================================================
+         [TV1] EDIT PROFILE, SETTINGS, SECURITY, LEGAL (Screens 16, 18 - 20)
+         ========================================================= -->
+    <fragment
+        android:id="@+id/editProfileFragment"
+        android:name="com.ute.connect.feature.account.editprofile.EditProfileFragment"
+        android:label="@string/tv1_screen_edit_profile" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.ute.connect.feature.account.settings.SettingsFragment"
+        android:label="@string/tv1_screen_settings">
+        <action
+            android:id="@+id/action_settings_to_security"
+            app:destination="@id/securityFragment" />
+        <action
+            android:id="@+id/action_settings_to_legal"
+            app:destination="@id/legalFragment" />
+        <!-- Cross-slice route #3: TV1 -> TV2 -->
+        <action
+            android:id="@+id/action_settings_to_saved"
+            app:destination="@id/savedPostsFragment" />
+        <action
+            android:id="@+id/action_settings_to_notifications"
+            app:destination="@id/notificationsFragment" />
+        <action
+            android:id="@+id/action_settings_to_login"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/securityFragment"
+        android:name="com.ute.connect.feature.account.settings.SecurityFragment"
+        android:label="@string/tv1_screen_security" />
+
+    <fragment
+        android:id="@+id/legalFragment"
+        android:name="com.ute.connect.feature.account.settings.LegalFragment"
+        android:label="@string/tv1_screen_legal" />
+
+</navigation>
