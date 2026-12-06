@@ -15,9 +15,11 @@
 *.class
 *.keystore
 *.jks
-# Local git credentials, Firebase project alias & Cloudflare Worker local config
+# Local git credentials, Firebase project alias, internal infra docs & Worker local config
 .git-credentials
 .firebaserc
+docs/FIREBASE_SETUP.md
+docs/CLOUDFLARE_R2_SETUP.md
 infra/r2-worker/wrangler.toml
 infra/r2-worker/node_modules
 infra/r2-worker/.wrangler
