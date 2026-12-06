@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1078334418602",
+    "project_id": "ute-connect",
+    "storage_bucket": "ute-connect.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1078334418602:android:127c1e8b310e6df566ead3",
+        "android_client_info": {
+          "package_name": "com.ute.connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCDxlISVsSD7At2k-aGuqEqqjWyBzojEk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
