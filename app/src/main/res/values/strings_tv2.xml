@@ -11,4 +11,19 @@
     <string name="tv2_screen_notifications">14 · Thông báo</string>
     <string name="tv2_screen_profile">15 · Hồ sơ cá nhân</string>
     <string name="tv2_screen_saved">17 · Bài đã lưu</string>
+
+    <!-- T04: Home Feed & Post Detail -->
+    <string name="title_home_feed">Bảng tin</string>
+    <string name="title_post_detail">Bài viết</string>
+    <string name="filter_for_you">Dành cho bạn</string>
+    <string name="filter_following">Đang theo dõi</string>
+    <string name="filter_latest">Mới nhất</string>
+    <string name="empty_posts">Chưa có bài viết nào ở đây.</string>
+    <string name="title_comments">Bình luận</string>
+    <string name="hint_write_comment">Viết bình luận...</string>
+    <string name="action_send">Gửi</string>
+    <string name="action_reply">↳ Trả lời</string>
+    <string name="replying_to">Đang trả lời %1$s</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="empty_comments">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</string>
 </resources>
