@@ -1,9 +1,324 @@
 package com.ute.connect.feature.social.feed;
 
-import com.ute.connect.core.ui.BasePlaceholderFragment;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Toast;
 
-public class CreatePostFragment extends BasePlaceholderFragment {
-    @Override protected String getScreenTitle() { return "12 · Tạo / sửa bài viết"; }
-    @Override protected String getOwnerAndTaskLabel() { return "TV2 · Task T05 · Figma 1:314"; }
-    @Override protected String getScreenDescription() { return "Chọn cộng đồng, loại bài (Thảo luận/Hỏi đáp), tiêu đề, nội dung, tối đa 5 thẻ và tải ảnh lên Cloudflare R2."; }
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
+
+import com.bumptech.glide.Glide;
+import com.google.android.material.chip.Chip;
+import com.ute.connect.R;
+import com.ute.connect.core.model.Post;
+import com.ute.connect.core.utils.Constants;
+import com.ute.connect.databinding.FragmentCreatePostBinding;
+import com.ute.connect.feature.social.viewmodel.CreatePostViewModel;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class CreatePostFragment extends Fragment {
+
+    private FragmentCreatePostBinding binding;
+    private CreatePostViewModel viewModel;
+
+    private String editPostId = null;
+    private String communitySlugArg = "ute-cntt";
+
+    private final List<String> selectedTags = new ArrayList<>();
+    private Uri selectedImageUri = null;
+    private String existingImageUrl = "";
+
+    // Predefined Communities map (Name -> Slug)
+    private final Map<String, String> communitySlugMap = new HashMap<>() {{
+        put("UTE CNTT", "ute-cntt");
+        put("Góc học tập", "goc-hoc-tap");
+        put("Tân sinh viên", "tan-sinh-vien");
+        put("Đời sống UTE", "doi-song-ute");
+        put("Kỹ thuật", "ky-thuat");
+        put("Câu lạc bộ", "cau-lac-bo");
+    }};
+
+    // Suggested popular tags
+    private final List<String> suggestedTags = Arrays.asList(
+            "it002", "co-so-du-lieu", "mobile", "android-java", "on-tap"
+    );
+
+    // Photo picker launcher
+    private final ActivityResultLauncher<String> photoPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    selectedImageUri = uri;
+                    binding.layoutImagePreview.setVisibility(View.VISIBLE);
+                    binding.ivPostImage.setImageURI(uri);
+                }
+            });
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        binding = FragmentCreatePostBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        if (getArguments() != null) {
+            String argEditId = getArguments().getString("editPostId");
+            if (argEditId != null && !argEditId.trim().isEmpty()) {
+                editPostId = argEditId;
+            }
+            String argSlug = getArguments().getString("communitySlug");
+            if (argSlug != null && !argSlug.trim().isEmpty()) {
+                communitySlugArg = argSlug;
+            }
+        }
+
+        viewModel = new ViewModelProvider(this).get(CreatePostViewModel.class);
+
+        setupCommunityDropdown();
+        setupSuggestedTagChips();
+        setupListeners();
+
+        observeViewModel();
+
+        // Mode Check: Create or Edit
+        if (editPostId != null && !editPostId.trim().isEmpty()) {
+            binding.tvTitle.setText(R.string.title_edit_post);
+            binding.btnSubmit.setText(R.string.action_save_changes);
+            viewModel.loadEditPost(editPostId);
+        } else {
+            binding.tvTitle.setText(R.string.title_create_post);
+            binding.btnSubmit.setText(R.string.action_publish);
+        }
+    }
+
+    private void setupCommunityDropdown() {
+        List<String> communityNames = new ArrayList<>(communitySlugMap.keySet());
+        
+        String defaultName = "UTE CNTT";
+        for (Map.Entry<String, String> entry : communitySlugMap.entrySet()) {
+            if (entry.getValue().equals(communitySlugArg)) {
+                defaultName = entry.getKey();
+                break;
+            }
+        }
+        binding.tvSelectedCommunity.setText(defaultName);
+
+        binding.tvSelectedCommunity.setOnClickListener(v -> {
+            androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(requireContext(), v);
+            for (String name : communityNames) {
+                popup.getMenu().add(name);
+            }
+            popup.setOnMenuItemClickListener(item -> {
+                binding.tvSelectedCommunity.setText(item.getTitle());
+                return true;
+            });
+            popup.show();
+        });
+    }
+
+    private void setupSuggestedTagChips() {
+        binding.chipGroupSuggestedTags.removeAllViews();
+        for (String tag : suggestedTags) {
+            Chip chip = new Chip(requireContext());
+            chip.setText("# " + tag);
+            chip.setClickable(true);
+            chip.setCheckable(false);
+            chip.setOnClickListener(v -> addTag(tag));
+            binding.chipGroupSuggestedTags.addView(chip);
+        }
+    }
+
+    private void setupListeners() {
+        binding.btnBack.setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+
+        binding.btnAddImage.setOnClickListener(v -> photoPickerLauncher.launch("image/*"));
+
+        binding.btnRemoveImage.setOnClickListener(v -> {
+            selectedImageUri = null;
+            existingImageUrl = "";
+            binding.layoutImagePreview.setVisibility(View.GONE);
+        });
+
+        // Add tag on enter or item click
+        binding.actvTagInput.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = (String) parent.getItemAtPosition(position);
+            addTag(selected);
+            binding.actvTagInput.setText("");
+        });
+
+        binding.actvTagInput.setOnEditorActionListener((v, actionId, event) -> {
+            String input = binding.actvTagInput.getText() != null ? binding.actvTagInput.getText().toString().trim() : "";
+            if (!input.isEmpty()) {
+                addTag(input);
+                binding.actvTagInput.setText("");
+                return true;
+            }
+            return false;
+        });
+        
+        // Listen to Enter key natively if IME action is not triggered (e.g. physical keyboard)
+        binding.actvTagInput.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
+                (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                String input = binding.actvTagInput.getText() != null ? binding.actvTagInput.getText().toString().trim() : "";
+                if (!input.isEmpty()) {
+                    addTag(input);
+                    binding.actvTagInput.setText("");
+                    return true; // consume the event
+                }
+            }
+            return false;
+        });
+
+        binding.btnSubmit.setOnClickListener(v -> handleSubmit());
+    }
+
+    private void addTag(String rawTag) {
+        if (rawTag == null || rawTag.trim().isEmpty()) return;
+
+        String cleanTag = rawTag.trim().toLowerCase()
+                .replaceAll("^#", "")
+                .replaceAll("\\s+", "-");
+
+        if (cleanTag.length() < 3) return;
+
+        if (selectedTags.size() >= 5) {
+            Toast.makeText(requireContext(), R.string.msg_max_tags_reached, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!selectedTags.contains(cleanTag)) {
+            selectedTags.add(cleanTag);
+            renderSelectedTagChips();
+        }
+    }
+
+    private void renderSelectedTagChips() {
+        binding.chipGroupSelectedTags.removeAllViews();
+        for (String tag : selectedTags) {
+            Chip chip = new Chip(requireContext());
+            chip.setText("# " + tag);
+            chip.setCloseIconVisible(true);
+            chip.setOnCloseIconClickListener(v -> {
+                selectedTags.remove(tag);
+                renderSelectedTagChips();
+            });
+            binding.chipGroupSelectedTags.addView(chip);
+        }
+    }
+
+    private void handleSubmit() {
+        String title = binding.etPostTitle.getText() != null ? binding.etPostTitle.getText().toString().trim() : "";
+        String content = binding.etPostContent.getText() != null ? binding.etPostContent.getText().toString().trim() : "";
+        String communityName = binding.tvSelectedCommunity.getText() != null ? binding.tvSelectedCommunity.getText().toString() : "UTE CNTT";
+
+        if (title.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.msg_validation_title_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (content.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.msg_validation_content_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String communitySlug = communitySlugMap.get(communityName);
+        if (communitySlug == null) {
+            communitySlug = "ute-cntt";
+        }
+
+        String postType = binding.toggleGroupPostType.getCheckedButtonId() == R.id.btnQA
+                ? Constants.POST_TYPE_QA : Constants.POST_TYPE_DISCUSSION;
+
+        viewModel.submitPost(
+                requireContext(),
+                editPostId,
+                communitySlug,
+                communityName,
+                postType,
+                title,
+                content,
+                selectedTags,
+                selectedImageUri,
+                existingImageUrl
+        );
+    }
+
+    private void observeViewModel() {
+        viewModel.getEditingPost().observe(getViewLifecycleOwner(), this::populateEditForm);
+
+        viewModel.getIsLoading().observe(getViewLifecycleOwner(), isLoading -> {
+            binding.btnSubmit.setEnabled(!isLoading);
+        });
+
+        viewModel.getStatusMessage().observe(getViewLifecycleOwner(), msg -> {
+            if (msg != null && !msg.isEmpty()) {
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        viewModel.getError().observe(getViewLifecycleOwner(), errorMsg -> {
+            if (errorMsg != null && !errorMsg.isEmpty()) {
+                Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.getIsSuccess().observe(getViewLifecycleOwner(), isSuccess -> {
+            if (Boolean.TRUE.equals(isSuccess)) {
+                int successMsg = editPostId != null ? R.string.msg_post_updated_success : R.string.msg_post_created_success;
+                Toast.makeText(requireContext(), successMsg, Toast.LENGTH_SHORT).show();
+                Navigation.findNavController(requireView()).navigateUp();
+            }
+        });
+    }
+
+    private void populateEditForm(Post post) {
+        if (post == null) return;
+
+        binding.etPostTitle.setText(post.getTitle() != null ? post.getTitle() : "");
+        binding.etPostContent.setText(post.getContent() != null ? post.getContent() : "");
+
+        if (Constants.POST_TYPE_QA.equalsIgnoreCase(post.getPostType())) {
+            binding.toggleGroupPostType.check(R.id.btnQA);
+        } else {
+            binding.toggleGroupPostType.check(R.id.btnDiscussion);
+        }
+
+        if (post.getCommunityName() != null) {
+            binding.tvSelectedCommunity.setText(post.getCommunityName());
+        }
+
+        if (post.getTags() != null) {
+            selectedTags.clear();
+            selectedTags.addAll(post.getTags());
+            renderSelectedTagChips();
+        }
+
+        if (post.getImageUrl() != null && !post.getImageUrl().trim().isEmpty()) {
+            existingImageUrl = post.getImageUrl();
+            binding.layoutImagePreview.setVisibility(View.VISIBLE);
+            Glide.with(this).load(existingImageUrl).centerCrop().into(binding.ivPostImage);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
 }

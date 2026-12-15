@@ -238,4 +238,50 @@ public class PostRepository {
             if (listener != null) listener.onError(e);
         });
     }
+
+    // Tạo bài viết mới
+    public void createPost(Post post, OnActionResultListener listener) {
+        if (post == null) return;
+        String id = post.getId() != null && !post.getId().trim().isEmpty()
+                ? post.getId()
+                : db.collection(Constants.COL_POSTS).document().getId();
+        post.setId(id);
+
+        db.collection(Constants.COL_POSTS).document(id)
+                .set(post)
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
+
+    // Cập nhật bài viết đã có
+    public void updatePost(Post post, OnActionResultListener listener) {
+        if (post == null || post.getId() == null) return;
+
+        db.collection(Constants.COL_POSTS).document(post.getId())
+                .set(post)
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
+
+    // Xóa bài viết
+    public void deletePost(String postId, OnActionResultListener listener) {
+        if (postId == null || postId.isEmpty()) return;
+
+        db.collection(Constants.COL_POSTS).document(postId)
+                .delete()
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
 }

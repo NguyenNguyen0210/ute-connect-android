@@ -63,9 +63,6 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
 
         void bind(Comment comment) {
             String name = comment.getAuthorName() != null ? comment.getAuthorName() : "Sinh viên UTE";
-            String initial = !name.isEmpty() ? name.substring(0, 1).toUpperCase() : "U";
-            binding.tvAuthorAvatar.setText(initial);
-
             String timeAgo = TimeUtils.formatRelativeTime(comment.getCreatedAt());
             binding.tvAuthorAndMeta.setText(name + " · " + timeAgo);
 
