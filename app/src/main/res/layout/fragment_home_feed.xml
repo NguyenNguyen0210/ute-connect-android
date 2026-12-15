@@ -9,7 +9,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/ute_surface"
+        android:background="@color/ute_background"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -36,7 +36,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/brand_short"
                     android:textColor="@color/ute_primary"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -47,7 +47,7 @@
                     android:layout_weight="1"
                     android:text="@string/title_home_feed"
                     android:textColor="@color/ute_text_primary"
-                    android:textSize="18sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <ImageButton
@@ -57,7 +57,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/tv2_screen_search"
                     android:src="@drawable/ic_search"
-                    app:tint="@color/ute_text_primary" />
+                    app:tint="@color/ute_primary" />
             </LinearLayout>
         </com.google.android.material.appbar.MaterialToolbar>
 

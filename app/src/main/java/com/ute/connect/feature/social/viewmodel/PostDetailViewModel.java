@@ -163,4 +163,24 @@ public class PostDetailViewModel extends ViewModel {
             }
         });
     }
+
+    public void deletePost(String postId) {
+        if (postId == null || postId.isEmpty()) return;
+        isLoadingLiveData.setValue(true);
+        repository.deletePost(postId, new PostRepository.OnActionResultListener() {
+            @Override
+            public void onSuccess() {
+                isLoadingLiveData.setValue(false);
+                errorLiveData.setValue("Đã xóa bài viết thành công!");
+                // Bạn có thể thông báo qua một LiveData khác (ví dụ isSuccessLiveData)
+                // để đóng màn hình hoặc cập nhật UI
+            }
+
+            @Override
+            public void onError(Exception e) {
+                isLoadingLiveData.setValue(false);
+                errorLiveData.setValue("Lỗi xóa bài viết: " + e.getMessage());
+            }
+        });
+    }
 }

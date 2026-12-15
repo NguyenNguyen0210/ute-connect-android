@@ -6,6 +6,12 @@
         <item name="colorPrimaryContainer">@color/ute_primary_soft</item>
         <item name="colorOnPrimaryContainer">@color/ute_primary</item>
         <item name="colorSurface">@color/ute_surface</item>
+        <item name="colorSurfaceContainer">@color/ute_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/ute_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/ute_surface</item>
+        <item name="colorSurfaceContainerLow">@color/ute_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/ute_surface</item>
+        <item name="android:colorBackgroundFloating">@color/ute_surface</item>
         <item name="colorOnSurface">@color/ute_text_primary</item>
         <item name="colorSurfaceVariant">@color/ute_background</item>
         <item name="colorOnSurfaceVariant">@color/ute_text_secondary</item>
@@ -59,5 +65,18 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">13sp</item>
         <item name="chipCornerRadius">@dimen/radius_pill</item>
+    </style>
+
+    <style name="Widget.UTEConnect.ToggleButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="backgroundTint">@color/selector_toggle_background</item>
+        <item name="android:textColor">@color/selector_toggle_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cornerRadius">10dp</item>
     </style>
 </resources>

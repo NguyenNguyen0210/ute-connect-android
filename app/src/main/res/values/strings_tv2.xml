@@ -20,10 +20,32 @@
     <string name="filter_latest">Mới nhất</string>
     <string name="empty_posts">Chưa có bài viết nào ở đây.</string>
     <string name="title_comments">Bình luận</string>
-    <string name="hint_write_comment">Viết bình luận...</string>
+    <string name="hint_write_comment">Viết bình luận…</string>
     <string name="action_send">Gửi</string>
     <string name="action_reply">↳ Trả lời</string>
     <string name="replying_to">Đang trả lời %1$s</string>
     <string name="action_cancel">Hủy</string>
     <string name="empty_comments">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</string>
+
+    <!-- T05: Create / Edit Post -->
+    <string name="title_create_post">Tạo bài viết</string>
+    <string name="title_edit_post">Sửa bài viết</string>
+    <string name="label_community">Cộng đồng</string>
+    <string name="label_post_type">Loại bài viết</string>
+    <string name="post_type_discussion">Thảo luận</string>
+    <string name="post_type_qa">Hỏi đáp</string>
+    <string name="label_post_title">Tiêu đề</string>
+    <string name="hint_post_title">Nhập tiêu đề bài viết</string>
+    <string name="label_post_content">Nội dung</string>
+    <string name="hint_post_content">Bạn muốn chia sẻ điều gì với UTE?</string>
+    <string name="label_post_tags">Thẻ bài viết · Tối đa 5</string>
+    <string name="hint_search_tags">Tìm thẻ hoặc nhập tên thẻ (≥ 3 ký tự)</string>
+    <string name="action_add_image">＋ Thêm ảnh</string>
+    <string name="action_publish">Đăng</string>
+    <string name="action_save_changes">Lưu thay đổi</string>
+    <string name="msg_validation_title_empty">Vui lòng nhập tiêu đề bài viết</string>
+    <string name="msg_validation_content_empty">Vui lòng nhập nội dung bài viết</string>
+    <string name="msg_max_tags_reached">Tối đa 5 thẻ bài viết</string>
+    <string name="msg_post_created_success">Đăng bài viết thành công!</string>
+    <string name="msg_post_updated_success">Cập nhật bài viết thành công!</string>
 </resources>

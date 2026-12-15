@@ -10,7 +10,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/ute_surface"
+        android:background="@color/ute_background"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -36,7 +36,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/action_back"
                     android:src="@drawable/ic_back"
-                    app:tint="@color/ute_text_primary" />
+                    app:tint="@color/ute_primary" />
 
                 <TextView
                     android:id="@+id/tvTitle"
@@ -49,14 +49,6 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <ImageButton
-                    android:id="@+id/btnOptions"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/app_name"
-                    android:src="@android:drawable/ic_menu_more"
-                    app:tint="@color/ute_text_primary" />
             </LinearLayout>
         </com.google.android.material.appbar.MaterialToolbar>
     </com.google.android.material.appbar.AppBarLayout>

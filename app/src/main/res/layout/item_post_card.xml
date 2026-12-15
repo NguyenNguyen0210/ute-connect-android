@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -51,6 +50,17 @@
             android:textStyle="bold"
             android:visibility="gone"
             tools:text="# it002"
+            tools:visibility="visible" />
+
+        <ImageButton
+            android:id="@+id/btn_options"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_chevron_down_circle"
+            android:visibility="gone"
             tools:visibility="visible" />
     </LinearLayout>
 
