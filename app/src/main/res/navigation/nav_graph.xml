@@ -133,6 +133,9 @@
         <action
             android:id="@+id/action_postDetail_to_editPost"
             app:destination="@id/createPostFragment" />
+        <action
+            android:id="@+id/action_postDetail_to_communityDetail"
+            app:destination="@id/communityDetailFragment" />
     </fragment>
 
     <fragment
