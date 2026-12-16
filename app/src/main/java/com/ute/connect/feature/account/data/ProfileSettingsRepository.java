@@ -2,20 +2,34 @@ package com.ute.connect.feature.account.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.FirebaseTooManyRequestsException;
+import com.google.firebase.Timestamp;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 import com.ute.connect.core.firebase.FirebaseService;
 import com.ute.connect.core.model.User;
+import com.ute.connect.core.model.UserSession;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -50,6 +64,11 @@ public class ProfileSettingsRepository {
 
     public interface OnActionListener {
         void onSuccess();
+        void onError(@NonNull String message);
+    }
+
+    public interface OnSessionsLoadedListener {
+        void onSuccess(@NonNull List<UserSession> sessions);
         void onError(@NonNull String message);
     }
 
@@ -182,6 +201,109 @@ public class ProfileSettingsRepository {
 
     public void signOut() {
         SessionManager.signOut();
+    }
+
+    public void changePassword(@NonNull String currentPassword,
+                               @NonNull String newPassword,
+                               @NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        if (!service.isConfigured() || auth == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        FirebaseUser fbUser = auth.getCurrentUser();
+        if (fbUser == null || fbUser.isAnonymous()
+                || fbUser.getEmail() == null || fbUser.getEmail().trim().isEmpty()) {
+            listener.onError("Vui lòng đăng nhập bằng tài khoản email để đổi mật khẩu.");
+            return;
+        }
+
+        AuthCredential credential = EmailAuthProvider.getCredential(fbUser.getEmail(), currentPassword);
+        fbUser.reauthenticate(credential)
+                .addOnSuccessListener(unused -> fbUser.updatePassword(newPassword)
+                        .addOnSuccessListener(v -> listener.onSuccess())
+                        .addOnFailureListener(e -> listener.onError(mapSecurityException(e))))
+                .addOnFailureListener(e -> listener.onError(mapSecurityException(e)));
+    }
+
+    public void loadSessions(@NonNull OnSessionsLoadedListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || db == null) {
+            listener.onSuccess(getFallbackSessions());
+            return;
+        }
+
+        String uid = SessionManager.getCurrentUid();
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection(Constants.SUB_SESSIONS)
+                .orderBy("lastActiveAt", Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<UserSession> result = new ArrayList<>();
+                    if (snapshot != null && !snapshot.isEmpty()) {
+                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                            UserSession s = doc.toObject(UserSession.class);
+                            if (s != null) {
+                                if (s.getSessionId() == null || s.getSessionId().isEmpty()) {
+                                    s.setSessionId(doc.getId());
+                                }
+                                result.add(s);
+                            }
+                        }
+                    }
+                    if (result.isEmpty()) {
+                        result = getFallbackSessions();
+                    }
+                    listener.onSuccess(result);
+                })
+                .addOnFailureListener(e -> listener.onSuccess(getFallbackSessions()));
+    }
+
+    public void revokeSession(@NonNull String sessionId, @NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || db == null) {
+            listener.onSuccess();
+            return;
+        }
+
+        String uid = SessionManager.getCurrentUid();
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection(Constants.SUB_SESSIONS).document(sessionId)
+                .delete()
+                .addOnSuccessListener(unused -> listener.onSuccess())
+                .addOnFailureListener(e ->
+                        listener.onError("Không thể đăng xuất thiết bị: " + e.getMessage()));
+    }
+
+    private List<UserSession> getFallbackSessions() {
+        String deviceName = Build.MANUFACTURER + " " + Build.MODEL;
+        return Collections.singletonList(new UserSession(
+                "session_current",
+                deviceName,
+                "Android " + Build.VERSION.RELEASE,
+                Timestamp.now(),
+                true
+        ));
+    }
+
+    private String mapSecurityException(@NonNull Exception e) {
+        if (e instanceof FirebaseNetworkException) {
+            return "Không có kết nối mạng. Vui lòng kiểm tra lại Internet.";
+        }
+        if (e instanceof FirebaseTooManyRequestsException) {
+            return "Thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.";
+        }
+        if (e instanceof FirebaseAuthInvalidCredentialsException) {
+            return "Mật khẩu hiện tại không chính xác.";
+        }
+        if (e instanceof FirebaseAuthWeakPasswordException) {
+            return "Mật khẩu mới quá yếu. Vui lòng chọn mật khẩu tối thiểu 6 ký tự.";
+        }
+        return e.getMessage() != null ? e.getMessage() : "Đã xảy ra lỗi. Vui lòng thử lại.";
     }
 
     private NotificationPrefs readCachedPrefs(Context appContext) {
