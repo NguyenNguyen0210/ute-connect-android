@@ -50,4 +50,36 @@
     <!-- T01: Validation & Common -->
     <string name="tv1_back_desc">Quay lại</string>
     <string name="tv1_error_select_faculty">Vui lòng chọn khoa hoặc ngành học.</string>
+
+    <!-- T02: Verify Email (Screen 03) -->
+    <string name="tv1_verify_title">Xác minh email</string>
+    <string name="tv1_verify_subtitle">Mã xác minh đã gửi tới %1$s</string>
+    <string name="tv1_verify_change_email">Đổi email</string>
+    <string name="tv1_verify_otp_instruction">Nhập mã OTP 6 số hoặc bấm liên kết xác minh trong hộp thư.</string>
+    <string name="tv1_verify_demo_otp_hint">Mã OTP demo (Firestore): %1$s</string>
+    <string name="tv1_verify_resend_countdown">Gửi lại sau %1$ds</string>
+    <string name="tv1_verify_resend_now">Gửi lại mã</string>
+    <string name="tv1_verify_button">Xác minh</string>
+    <string name="tv1_verify_check_link_button">Tôi đã bấm liên kết trong email</string>
+    <string name="tv1_verify_error_incomplete_otp">Vui lòng nhập đủ 6 chữ số OTP.</string>
+    <string name="tv1_verify_success">Xác minh email thành công!</string>
+
+    <!-- T02: Forgot Password (Screen 04) -->
+    <string name="tv1_forgot_title">Quên mật khẩu</string>
+    <string name="tv1_forgot_subtitle">Nhập email đã đăng ký để nhận liên kết hoặc mã đặt lại mật khẩu.</string>
+    <string name="tv1_forgot_email_hint">Email sinh viên</string>
+    <string name="tv1_forgot_button">Gửi liên kết đặt lại mật khẩu</string>
+    <string name="tv1_forgot_sent_title">Đã gửi email khôi phục</string>
+    <string name="tv1_forgot_sent_desc">Vui lòng kiểm tra hộp thư (kể cả mục Spam). Bạn có thể mở liên kết trong email hoặc nhập mã xác nhận tại bước tiếp theo.</string>
+    <string name="tv1_forgot_go_reset_button">Nhập mã đặt lại mật khẩu</string>
+
+    <!-- T02: Reset Password (Screen 05) -->
+    <string name="tv1_reset_title">Đặt lại mật khẩu</string>
+    <string name="tv1_reset_subtitle">Tạo mật khẩu mới an toàn cho tài khoản UTE Connect của bạn.</string>
+    <string name="tv1_reset_code_hint">Mã khôi phục (oobCode từ email)</string>
+    <string name="tv1_reset_new_password_hint">Mật khẩu mới (tối thiểu 6 ký tự)</string>
+    <string name="tv1_reset_confirm_password_hint">Xác nhận mật khẩu mới</string>
+    <string name="tv1_reset_strength_label">Độ mạnh mật khẩu: %1$s</string>
+    <string name="tv1_reset_button">Đặt lại mật khẩu</string>
+    <string name="tv1_reset_success">Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.</string>
 </resources>
