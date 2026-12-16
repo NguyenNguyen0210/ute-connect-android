@@ -145,6 +145,9 @@
         <action
             android:id="@+id/action_communities_to_communityDetail"
             app:destination="@id/communityDetailFragment" />
+        <action
+            android:id="@+id/action_communities_to_createPost"
+            app:destination="@id/createPostFragment" />
     </fragment>
 
     <fragment

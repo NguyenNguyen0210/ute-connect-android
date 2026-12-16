@@ -48,4 +48,27 @@
     <string name="msg_max_tags_reached">Tối đa 5 thẻ bài viết</string>
     <string name="msg_post_created_success">Đăng bài viết thành công!</string>
     <string name="msg_post_updated_success">Cập nhật bài viết thành công!</string>
+
+    <!-- T06: Communities & Community Detail -->
+    <string name="title_communities">Cộng đồng</string>
+    <string name="hint_search_community">Tìm cộng đồng...</string>
+    <string name="action_join">Tham gia</string>
+    <string name="action_joined">Đã tham gia</string>
+    <string name="format_community_members_active">%1$s thành viên · Đang hoạt động</string>
+    <string name="format_community_stats">%1$s thành viên  ·  %2$s bài viết</string>
+    <string name="tab_posts">Bài viết</string>
+    <string name="tab_about">Giới thiệu</string>
+    <string name="tab_members">Thành viên</string>
+    <string name="community_about_title">Giới thiệu cộng đồng</string>
+    <string name="community_about_status_joined">Trạng thái: Đã tham gia cộng đồng</string>
+    <string name="community_about_status_not_joined">Trạng thái: Chưa tham gia</string>
+    <string name="community_about_rules_title">Quy tắc ứng xử</string>
+    <string name="community_about_rules_body">• Tôn trọng sinh viên, giảng viên và trao đổi học thuật văn minh.\n• Gắn thẻ đúng môn học/chủ đề để mọi người dễ tìm kiếm.\n• Không spam quảng cáo hoặc chia sẻ nội dung vi phạm bản quyền.</string>
+    <string name="empty_members">Chưa có thành viên nào hiển thị.</string>
+    <string name="msg_tag_too_short">Tên thẻ cần ít nhất 3 ký tự</string>
+    <string name="dialog_delete_post_title">Xóa bài viết</string>
+    <string name="dialog_delete_post_message">Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác.</string>
+    <string name="action_delete">Xóa</string>
+    <string name="msg_saved_post">Đã lưu bài viết</string>
+    <string name="msg_unsaved_post">Đã bỏ lưu bài viết</string>
 </resources>

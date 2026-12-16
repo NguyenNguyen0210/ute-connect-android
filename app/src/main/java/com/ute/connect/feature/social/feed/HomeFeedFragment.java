@@ -48,6 +48,16 @@ public class HomeFeedFragment extends Fragment implements PostAdapter.PostIntera
                 Navigation.findNavController(v).navigate(R.id.action_home_to_search)
         );
 
+        // Đồng bộ chip theo bộ lọc hiện tại của ViewModel (giữ đúng tab khi quay lại từ Chi tiết bài viết)
+        FeedViewModel.FilterType currentFilter = viewModel.getCurrentFilter();
+        if (currentFilter == FeedViewModel.FilterType.FOLLOWING) {
+            binding.chipGroupFilter.check(R.id.chipFollowing);
+        } else if (currentFilter == FeedViewModel.FilterType.LATEST) {
+            binding.chipGroupFilter.check(R.id.chipLatest);
+        } else {
+            binding.chipGroupFilter.check(R.id.chipForYou);
+        }
+
         // Lắng nghe chọn tab filter
         binding.chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(R.id.chipForYou)) {
@@ -65,8 +75,8 @@ public class HomeFeedFragment extends Fragment implements PostAdapter.PostIntera
         // Lắng nghe dữ liệu từ ViewModel
         observeViewModel();
 
-        // Tải danh sách bài viết mặc định (Dành cho bạn)
-        viewModel.loadForYouPosts();
+        // Tải danh sách bài viết theo tab hiện tại
+        viewModel.refreshCurrentFeed();
     }
 
     private void observeViewModel() {
@@ -82,14 +92,25 @@ public class HomeFeedFragment extends Fragment implements PostAdapter.PostIntera
             }
         });
 
+        // Lắng nghe trạng thái vote của user để highlight nút upvote/downvote
+        viewModel.getUserVotes().observe(getViewLifecycleOwner(), votes -> {
+            adapter.setUserVotes(votes);
+        });
+
+        // Lắng nghe danh sách bài đã lưu để đồng bộ nút Lưu / Đã lưu
+        viewModel.getSavedPostIds().observe(getViewLifecycleOwner(), savedIds -> {
+            adapter.setSavedPostIds(savedIds);
+        });
+
         // Lắng nghe trạng thái đang tải
         viewModel.getIsLoading().observe(getViewLifecycleOwner(), isLoading -> {
             binding.swipeRefreshLayout.setRefreshing(isLoading);
         });
 
         viewModel.getError().observe(getViewLifecycleOwner(), errorMsg -> {
-            if (errorMsg != null) {
+            if (errorMsg != null && !errorMsg.isEmpty()) {
                 Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_SHORT).show();
+                viewModel.clearError();
             }
         });
     }
@@ -111,17 +132,23 @@ public class HomeFeedFragment extends Fragment implements PostAdapter.PostIntera
 
     @Override
     public void onUpvoteClick(@NonNull Post post) {
-        Toast.makeText(requireContext(), "Upvote bài viết: " + post.getTitle(), Toast.LENGTH_SHORT).show();
+        if (post.getId() != null) {
+            viewModel.upvotePost(post.getId());
+        }
     }
 
     @Override
     public void onDownvoteClick(@NonNull Post post) {
-        Toast.makeText(requireContext(), "Downvote bài viết: " + post.getTitle(), Toast.LENGTH_SHORT).show();
+        if (post.getId() != null) {
+            viewModel.downvotePost(post.getId());
+        }
     }
 
     @Override
     public void onSaveClick(@NonNull Post post) {
-        Toast.makeText(requireContext(), "Lưu bài viết: " + post.getTitle(), Toast.LENGTH_SHORT).show();
+        if (post.getId() != null) {
+            viewModel.toggleSavePost(post.getId());
+        }
     }
 
     @Override
