@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -51,10 +52,10 @@ public class CreatePostFragment extends Fragment {
         put("Câu lạc bộ", "cau-lac-bo");
     }};
 
-    // Suggested popular tags
-    private final List<String> suggestedTags = Arrays.asList(
+    // Suggested popular tags (fallback while loading from Firestore `tags` collection)
+    private final List<String> suggestedTags = new ArrayList<>(Arrays.asList(
             "it002", "co-so-du-lieu", "mobile", "android-java", "on-tap"
-    );
+    ));
 
     // Photo picker launcher
     private final ActivityResultLauncher<String> photoPickerLauncher =
@@ -95,6 +96,7 @@ public class CreatePostFragment extends Fragment {
         setupListeners();
 
         observeViewModel();
+        viewModel.loadSuggestedTags();
 
         // Mode Check: Create or Edit
         if (editPostId != null && !editPostId.trim().isEmpty()) {
@@ -142,6 +144,14 @@ public class CreatePostFragment extends Fragment {
             chip.setOnClickListener(v -> addTag(tag));
             binding.chipGroupSuggestedTags.addView(chip);
         }
+
+        ArrayAdapter<String> tagAutoCompleteAdapter = new ArrayAdapter<>(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                new ArrayList<>(suggestedTags)
+        );
+        binding.actvTagInput.setAdapter(tagAutoCompleteAdapter);
+        binding.actvTagInput.setThreshold(1);
     }
 
     private void setupListeners() {
@@ -158,28 +168,31 @@ public class CreatePostFragment extends Fragment {
         // Add tag on enter or item click
         binding.actvTagInput.setOnItemClickListener((parent, view, position, id) -> {
             String selected = (String) parent.getItemAtPosition(position);
-            addTag(selected);
-            binding.actvTagInput.setText("");
+            if (addTag(selected)) {
+                binding.actvTagInput.setText("");
+            }
         });
 
         binding.actvTagInput.setOnEditorActionListener((v, actionId, event) -> {
             String input = binding.actvTagInput.getText() != null ? binding.actvTagInput.getText().toString().trim() : "";
             if (!input.isEmpty()) {
-                addTag(input);
-                binding.actvTagInput.setText("");
+                if (addTag(input)) {
+                    binding.actvTagInput.setText("");
+                }
                 return true;
             }
             return false;
         });
-        
+
         // Listen to Enter key natively if IME action is not triggered (e.g. physical keyboard)
         binding.actvTagInput.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
                 (keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)) {
                 String input = binding.actvTagInput.getText() != null ? binding.actvTagInput.getText().toString().trim() : "";
                 if (!input.isEmpty()) {
-                    addTag(input);
-                    binding.actvTagInput.setText("");
+                    if (addTag(input)) {
+                        binding.actvTagInput.setText("");
+                    }
                     return true; // consume the event
                 }
             }
@@ -189,24 +202,28 @@ public class CreatePostFragment extends Fragment {
         binding.btnSubmit.setOnClickListener(v -> handleSubmit());
     }
 
-    private void addTag(String rawTag) {
-        if (rawTag == null || rawTag.trim().isEmpty()) return;
+    private boolean addTag(String rawTag) {
+        if (rawTag == null || rawTag.trim().isEmpty()) return false;
 
         String cleanTag = rawTag.trim().toLowerCase()
                 .replaceAll("^#", "")
                 .replaceAll("\\s+", "-");
 
-        if (cleanTag.length() < 3) return;
+        if (cleanTag.length() < 3) {
+            Toast.makeText(requireContext(), R.string.msg_tag_too_short, Toast.LENGTH_SHORT).show();
+            return false;
+        }
 
         if (selectedTags.size() >= 5) {
             Toast.makeText(requireContext(), R.string.msg_max_tags_reached, Toast.LENGTH_SHORT).show();
-            return;
+            return false;
         }
 
         if (!selectedTags.contains(cleanTag)) {
             selectedTags.add(cleanTag);
             renderSelectedTagChips();
         }
+        return true;
     }
 
     private void renderSelectedTagChips() {
@@ -261,6 +278,14 @@ public class CreatePostFragment extends Fragment {
 
     private void observeViewModel() {
         viewModel.getEditingPost().observe(getViewLifecycleOwner(), this::populateEditForm);
+
+        viewModel.getSuggestedTags().observe(getViewLifecycleOwner(), tags -> {
+            if (tags != null && !tags.isEmpty()) {
+                suggestedTags.clear();
+                suggestedTags.addAll(tags);
+                setupSuggestedTagChips();
+            }
+        });
 
         viewModel.getIsLoading().observe(getViewLifecycleOwner(), isLoading -> {
             binding.btnSubmit.setEnabled(!isLoading);

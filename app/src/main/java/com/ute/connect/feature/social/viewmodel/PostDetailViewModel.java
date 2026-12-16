@@ -7,19 +7,31 @@ import androidx.lifecycle.ViewModel;
 import com.google.firebase.Timestamp;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
+import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.feature.social.data.PostRepository;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class PostDetailViewModel extends ViewModel {
     private final PostRepository repository;
 
     private final MutableLiveData<Post> postLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Integer> userVoteLiveData = new MutableLiveData<>(0);
+    private final MutableLiveData<Boolean> isSavedLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<List<Comment>> commentsLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoadingLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorLiveData = new MutableLiveData<>();
+    private final MutableLiveData<String> statusMessageLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isCommentAddedLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> isPostDeletedLiveData = new MutableLiveData<>(false);
+
+    private boolean isVotingPost = false;
+    private boolean isTogglingSave = false;
+    private final Set<String> pendingCommentVotes = new HashSet<>();
 
     public PostDetailViewModel() {
         repository = new PostRepository();
@@ -27,6 +39,14 @@ public class PostDetailViewModel extends ViewModel {
 
     public LiveData<Post> getPost() {
         return postLiveData;
+    }
+
+    public LiveData<Integer> getUserVote() {
+        return userVoteLiveData;
+    }
+
+    public LiveData<Boolean> getIsSaved() {
+        return isSavedLiveData;
     }
 
     public LiveData<List<Comment>> getComments() {
@@ -41,14 +61,32 @@ public class PostDetailViewModel extends ViewModel {
         return errorLiveData;
     }
 
+    public void clearError() {
+        errorLiveData.setValue(null);
+    }
+
+    public LiveData<String> getStatusMessage() {
+        return statusMessageLiveData;
+    }
+
+    public void clearStatusMessage() {
+        statusMessageLiveData.setValue(null);
+    }
+
     public LiveData<Boolean> getIsCommentAdded() {
         return isCommentAddedLiveData;
+    }
+
+    public LiveData<Boolean> getIsPostDeleted() {
+        return isPostDeletedLiveData;
     }
 
     public void loadPostAndComments(String postId) {
         if (postId == null || postId.isEmpty()) return;
 
         isLoadingLiveData.setValue(true);
+        loadUserVote(postId);
+        loadSavedState(postId);
         repository.getPostById(postId, new PostRepository.OnSinglePostLoadedListener() {
             @Override
             public void onSuccess(Post post) {
@@ -119,46 +157,126 @@ public class PostDetailViewModel extends ViewModel {
         });
     }
 
-    public void upvotePost(String postId, String uid) {
-        if (postId == null || uid == null) return;
-        repository.upvotePost(postId, uid, new PostRepository.OnActionResultListener() {
+    private void loadUserVote(String postId) {
+        String uid = SessionManager.getCurrentUid();
+        repository.getUserVoteForPost(postId, uid, new PostRepository.OnUserVoteLoadedListener() {
             @Override
-            public void onSuccess() {
-                loadPostAndComments(postId);
+            public void onSuccess(int voteState) {
+                userVoteLiveData.setValue(voteState);
             }
 
             @Override
             public void onError(Exception e) {
-                errorLiveData.setValue("Lỗi upvote: " + e.getMessage());
+                // Giữ nguyên trạng thái mặc định nếu lỗi
             }
         });
     }
 
+    public void upvotePost(String postId, String uid) {
+        votePost(postId, uid, 1);
+    }
+
     public void downvotePost(String postId, String uid) {
-        if (postId == null || uid == null) return;
-        repository.downvotePost(postId, uid, new PostRepository.OnActionResultListener() {
+        votePost(postId, uid, -1);
+    }
+
+    private void votePost(String postId, String uid, int targetVote) {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) return;
+        if (isVotingPost) return;
+        isVotingPost = true;
+
+        repository.votePost(postId, uid, targetVote, new PostRepository.OnVoteResultListener() {
             @Override
-            public void onSuccess() {
-                loadPostAndComments(postId);
+            public void onSuccess(int newVoteState, int newUpvoteCount) {
+                isVotingPost = false;
+                userVoteLiveData.setValue(newVoteState);
+                Post current = postLiveData.getValue();
+                if (current != null) {
+                    current.setUpvoteCount(newUpvoteCount);
+                    postLiveData.setValue(current);
+                } else {
+                    loadPostAndComments(postId);
+                }
             }
 
             @Override
             public void onError(Exception e) {
-                errorLiveData.setValue("Lỗi downvote: " + e.getMessage());
+                isVotingPost = false;
+                errorLiveData.setValue((targetVote == 1 ? "Lỗi upvote: " : "Lỗi downvote: ") + e.getMessage());
+            }
+        });
+    }
+
+    public void toggleUpvoteComment(String postId, String commentId, String uid) {
+        if (postId == null || postId.isEmpty() || commentId == null || commentId.isEmpty()
+                || uid == null || uid.isEmpty()) {
+            return;
+        }
+        if (!pendingCommentVotes.add(commentId)) return;
+
+        repository.toggleUpvoteComment(postId, commentId, uid, new PostRepository.OnCommentUpvoteResultListener() {
+            @Override
+            public void onSuccess(boolean isUpvoted, int newUpvoteCount) {
+                pendingCommentVotes.remove(commentId);
+                List<Comment> currentComments = commentsLiveData.getValue();
+                if (currentComments != null) {
+                    for (Comment c : currentComments) {
+                        if (commentId.equals(c.getId())) {
+                            c.setUpvoteCount(newUpvoteCount);
+                            List<String> upvotedBy = c.getUpvotedBy() != null
+                                    ? new ArrayList<>(c.getUpvotedBy()) : new ArrayList<>();
+                            if (isUpvoted) {
+                                if (!upvotedBy.contains(uid)) upvotedBy.add(uid);
+                            } else {
+                                upvotedBy.remove(uid);
+                            }
+                            c.setUpvotedBy(upvotedBy);
+                            break;
+                        }
+                    }
+                    commentsLiveData.setValue(new ArrayList<>(currentComments));
+                }
+            }
+
+            @Override
+            public void onError(Exception e) {
+                pendingCommentVotes.remove(commentId);
+                errorLiveData.setValue("Lỗi upvote bình luận: " + e.getMessage());
+            }
+        });
+    }
+
+    private void loadSavedState(String postId) {
+        String uid = SessionManager.getCurrentUid();
+        repository.isPostSaved(postId, uid, new PostRepository.OnSavedStateLoadedListener() {
+            @Override
+            public void onSuccess(boolean isSaved) {
+                isSavedLiveData.setValue(isSaved);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Giữ trạng thái mặc định nếu lỗi
             }
         });
     }
 
     public void toggleSavePost(String postId, String uid) {
-        if (postId == null || uid == null) return;
-        repository.toggleSavePost(postId, uid, new PostRepository.OnActionResultListener() {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) return;
+        if (isTogglingSave) return;
+        isTogglingSave = true;
+
+        repository.toggleSavePost(postId, uid, new PostRepository.OnSaveToggleResultListener() {
             @Override
-            public void onSuccess() {
-                errorLiveData.setValue("Đã cập nhật bài viết đã lưu");
+            public void onSuccess(boolean isNowSaved) {
+                isTogglingSave = false;
+                isSavedLiveData.setValue(isNowSaved);
+                statusMessageLiveData.setValue(isNowSaved ? "Đã lưu bài viết" : "Đã bỏ lưu bài viết");
             }
 
             @Override
             public void onError(Exception e) {
+                isTogglingSave = false;
                 errorLiveData.setValue("Lỗi lưu bài viết: " + e.getMessage());
             }
         });
@@ -167,13 +285,16 @@ public class PostDetailViewModel extends ViewModel {
     public void deletePost(String postId) {
         if (postId == null || postId.isEmpty()) return;
         isLoadingLiveData.setValue(true);
-        repository.deletePost(postId, new PostRepository.OnActionResultListener() {
+        Post current = postLiveData.getValue();
+        String communitySlug = current != null ? current.getCommunitySlug() : null;
+        String authorId = current != null ? current.getAuthorId() : SessionManager.getCurrentUid();
+
+        repository.deletePost(postId, communitySlug, authorId, new PostRepository.OnActionResultListener() {
             @Override
             public void onSuccess() {
                 isLoadingLiveData.setValue(false);
-                errorLiveData.setValue("Đã xóa bài viết thành công!");
-                // Bạn có thể thông báo qua một LiveData khác (ví dụ isSuccessLiveData)
-                // để đóng màn hình hoặc cập nhật UI
+                statusMessageLiveData.setValue("Đã xóa bài viết thành công!");
+                isPostDeletedLiveData.setValue(true);
             }
 
             @Override

@@ -4,8 +4,10 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.ute.connect.R;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.utils.TimeUtils;
 import com.ute.connect.databinding.ItemCommentBinding;
@@ -22,9 +24,15 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
 
     private final List<Comment> items = new ArrayList<>();
     private final CommentInteractionListener listener;
+    private String currentUid;
 
     public CommentAdapter(@NonNull CommentInteractionListener listener) {
         this.listener = listener;
+    }
+
+    public void setCurrentUid(String uid) {
+        this.currentUid = uid;
+        notifyDataSetChanged();
     }
 
     public void submitList(List<Comment> comments) {
@@ -68,6 +76,15 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
 
             binding.tvCommentContent.setText(comment.getContent() != null ? comment.getContent() : "");
             binding.tvUpvoteCount.setText("↑ " + comment.getUpvoteCount());
+
+            boolean isUpvoted = currentUid != null
+                    && comment.getUpvotedBy() != null
+                    && comment.getUpvotedBy().contains(currentUid);
+            int upvoteColor = ContextCompat.getColor(
+                    binding.getRoot().getContext(),
+                    isUpvoted ? R.color.ute_primary : R.color.ute_text_secondary
+            );
+            binding.tvUpvoteCount.setTextColor(upvoteColor);
 
             // Check if nested reply (parentCommentId != null)
             ViewGroup.LayoutParams lp = binding.layoutCommentContainer.getLayoutParams();

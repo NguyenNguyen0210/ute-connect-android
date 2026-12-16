@@ -2,6 +2,8 @@ package com.ute.connect.core.model;
 
 import com.google.firebase.Timestamp;
 
+import java.util.List;
+
 public class Comment {
     private String id;
     private String postId;
@@ -10,6 +12,7 @@ public class Comment {
     private String content;
     private String parentCommentId;
     private int upvoteCount;
+    private List<String> upvotedBy;
     private Timestamp createdAt;
 
     public Comment() {}
@@ -46,6 +49,9 @@ public class Comment {
 
     public int getUpvoteCount() { return upvoteCount; }
     public void setUpvoteCount(int upvoteCount) { this.upvoteCount = upvoteCount; }
+
+    public List<String> getUpvotedBy() { return upvotedBy; }
+    public void setUpvotedBy(List<String> upvotedBy) { this.upvotedBy = upvotedBy; }
 
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

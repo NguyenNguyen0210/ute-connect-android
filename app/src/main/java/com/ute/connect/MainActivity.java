@@ -10,6 +10,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.ute.connect.core.session.SessionManager;
+import com.ute.connect.core.utils.Constants;
 import com.ute.connect.databinding.ActivityMainBinding;
 
 import java.util.Arrays;
@@ -66,7 +67,18 @@ public class MainActivity extends AppCompatActivity {
         binding.fabCreatePost.setOnClickListener(v -> {
             if (navController.getCurrentDestination() != null
                     && navController.getCurrentDestination().getId() != R.id.createPostFragment) {
-                navController.navigate(R.id.createPostFragment);
+                Bundle args = null;
+                if (navController.getCurrentDestination().getId() == R.id.communityDetailFragment
+                        && navController.getCurrentBackStackEntry() != null
+                        && navController.getCurrentBackStackEntry().getArguments() != null) {
+                    String slug = navController.getCurrentBackStackEntry().getArguments()
+                            .getString(Constants.ARG_COMMUNITY_SLUG);
+                    if (slug != null && !slug.trim().isEmpty()) {
+                        args = new Bundle();
+                        args.putString(Constants.ARG_COMMUNITY_SLUG, slug);
+                    }
+                }
+                navController.navigate(R.id.createPostFragment, args);
             }
         });
 
