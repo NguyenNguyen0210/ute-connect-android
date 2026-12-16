@@ -9,10 +9,13 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.ute.connect.core.model.User;
+import com.ute.connect.core.model.UserSession;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.storage.MediaStorageService;
 import com.ute.connect.feature.account.data.ProfileSettingsRepository;
 import com.ute.connect.feature.account.data.ProfileSettingsRepository.NotificationPrefs;
+
+import java.util.List;
 
 /**
  * [TV1] ViewModel for Task T03 (Screen 16 Edit Profile & Screen 18 Settings).
@@ -28,6 +31,9 @@ public class ProfileSettingsViewModel extends ViewModel {
     private final MutableLiveData<NotificationPrefs> notificationPrefs = new MutableLiveData<>();
     private final MutableLiveData<Boolean> prefsSaved = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
+    private final MutableLiveData<List<UserSession>> sessions = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> passwordChanged = new MutableLiveData<>(false);
+    private final MutableLiveData<String> revokedSessionId = new MutableLiveData<>();
 
     public LiveData<User> getUser() {
         return user;
@@ -61,6 +67,18 @@ public class ProfileSettingsViewModel extends ViewModel {
         return errorMessage;
     }
 
+    public LiveData<List<UserSession>> getSessions() {
+        return sessions;
+    }
+
+    public LiveData<Boolean> getPasswordChanged() {
+        return passwordChanged;
+    }
+
+    public LiveData<String> getRevokedSessionId() {
+        return revokedSessionId;
+    }
+
     public void clearError() {
         errorMessage.setValue(null);
     }
@@ -71,6 +89,14 @@ public class ProfileSettingsViewModel extends ViewModel {
 
     public void consumePrefsSaved() {
         prefsSaved.setValue(false);
+    }
+
+    public void consumePasswordChanged() {
+        passwordChanged.setValue(false);
+    }
+
+    public void consumeRevokedSessionId() {
+        revokedSessionId.setValue(null);
     }
 
     public void loadCurrentUser() {
@@ -161,5 +187,54 @@ public class ProfileSettingsViewModel extends ViewModel {
 
     public void signOut() {
         repository.signOut();
+    }
+
+    public void changePassword(@NonNull String currentPassword, @NonNull String newPassword) {
+        errorMessage.setValue(null);
+        isLoading.setValue(true);
+        repository.changePassword(currentPassword, newPassword,
+                new ProfileSettingsRepository.OnActionListener() {
+                    @Override
+                    public void onSuccess() {
+                        isLoading.setValue(false);
+                        passwordChanged.setValue(true);
+                    }
+
+                    @Override
+                    public void onError(@NonNull String message) {
+                        isLoading.setValue(false);
+                        errorMessage.setValue(message);
+                    }
+                });
+    }
+
+    public void loadSessions() {
+        repository.loadSessions(new ProfileSettingsRepository.OnSessionsLoadedListener() {
+            @Override
+            public void onSuccess(@NonNull List<UserSession> loaded) {
+                sessions.setValue(loaded);
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                errorMessage.setValue(message);
+            }
+        });
+    }
+
+    public void revokeSession(@NonNull String sessionId) {
+        errorMessage.setValue(null);
+        repository.revokeSession(sessionId, new ProfileSettingsRepository.OnActionListener() {
+            @Override
+            public void onSuccess() {
+                revokedSessionId.setValue(sessionId);
+                loadSessions();
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                errorMessage.setValue(message);
+            }
+        });
     }
 }

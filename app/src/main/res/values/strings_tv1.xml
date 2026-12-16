@@ -123,4 +123,50 @@
     <string name="tv1_notif_prefs_communities">Hoạt động cộng đồng</string>
     <string name="tv1_notif_prefs_save">Lưu tùy chọn</string>
     <string name="tv1_notif_prefs_saved">Đã lưu tùy chọn thông báo.</string>
+
+    <!-- T10: Security (Screen 19) -->
+    <string name="tv1_security_title">Bảo mật tài khoản</string>
+    <string name="tv1_security_email_section">Trạng thái xác minh email</string>
+    <string name="tv1_security_email_verified">Đã xác minh</string>
+    <string name="tv1_security_email_unverified">Chưa xác minh</string>
+    <string name="tv1_security_actions_section">Tùy chọn bảo mật</string>
+    <string name="tv1_security_change_password">Đổi mật khẩu</string>
+    <string name="tv1_security_change_password_desc">Cập nhật mật khẩu định kỳ để bảo vệ tài khoản</string>
+    <string name="tv1_security_sessions">Phiên đăng nhập hiện tại</string>
+    <string name="tv1_security_sessions_desc">%1$d thiết bị đang hoạt động</string>
+    <string name="tv1_security_change_pw_title">Đổi mật khẩu</string>
+    <string name="tv1_security_change_pw_subtitle">Nhập mật khẩu hiện tại để xác thực trước khi đổi mật khẩu mới.</string>
+    <string name="tv1_security_current_pw_hint">Mật khẩu hiện tại</string>
+    <string name="tv1_security_new_pw_hint">Mật khẩu mới (tối thiểu 6 ký tự)</string>
+    <string name="tv1_security_confirm_pw_hint">Xác nhận mật khẩu mới</string>
+    <string name="tv1_security_change_pw_button">Cập nhật mật khẩu</string>
+    <string name="tv1_security_change_pw_success">Đổi mật khẩu thành công!</string>
+    <string name="tv1_security_sessions_title">Phiên đăng nhập hiện tại</string>
+    <string name="tv1_security_sessions_subtitle">Danh sách thiết bị đã đăng nhập vào tài khoản UTE Connect của bạn.</string>
+    <string name="tv1_security_session_this_device">Thiết bị này</string>
+    <string name="tv1_security_session_revoke">Đăng xuất</string>
+    <string name="tv1_security_session_empty">Không có phiên đăng nhập nào.</string>
+    <string name="tv1_security_session_revoke_title">Đăng xuất thiết bị</string>
+    <string name="tv1_security_session_revoke_msg">Bạn có chắc muốn đăng xuất phiên trên thiết bị \"%1$s\"?</string>
+    <string name="tv1_security_session_revoked">Đã đăng xuất thiết bị.</string>
+
+    <!-- T10: Legal / Community Rules (Screen 20) -->
+    <string name="tv1_legal_title">Nội quy &amp; quyền riêng tư</string>
+    <string name="tv1_legal_header_title">Nội quy cộng đồng UTE Connect</string>
+    <string name="tv1_legal_updated_date">Cập nhật lần cuối: 01/12/2026</string>
+    <string name="tv1_legal_rule1_title">1. Tôn trọng &amp; Văn minh học đường</string>
+    <string name="tv1_legal_rule1_body">Ứng xử lịch sự, tôn trọng giảng viên và sinh viên HCMUTE. Nghiêm cấm ngôn từ xúc phạm, công kích cá nhân hoặc phân biệt đối xử.</string>
+    <string name="tv1_legal_rule2_title">2. Chia sẻ học thuật trung thực</string>
+    <string name="tv1_legal_rule2_body">Ưu tiên trao đổi kiến thức, tài liệu ôn tập rõ nguồn gốc. Không đăng tải nội dung gian lận thi cử hoặc vi phạm bản quyền.</string>
+    <string name="tv1_legal_rule3_title">3. Bảo mật &amp; Quyền riêng tư</string>
+    <string name="tv1_legal_rule3_body">Không công khai thông tin cá nhân, số điện thoại, điểm số hay hình ảnh riêng tư của người khác khi chưa có sự đồng ý.</string>
+    <string name="tv1_legal_rule4_title">4. Không spam &amp; Nội dung giả mạo</string>
+    <string name="tv1_legal_rule4_body">Không đăng tin quảng cáo trái phép, lừa đảo, liên kết độc hại hoặc lặp lại nội dung gây phiền nhiễu trong các cộng đồng.</string>
+    <string name="tv1_legal_rule5_title">5. Báo cáo &amp; Xử lý vi phạm</string>
+    <string name="tv1_legal_rule5_body">Thành viên có quyền báo cáo bài viết vi phạm. Ban quản trị có thể ẩn bài viết hoặc khóa tài khoản nếu vi phạm nghiêm trọng.</string>
+    <string name="tv1_legal_contact_title">Thông tin liên hệ quản trị viên</string>
+    <string name="tv1_legal_contact_org">Ban Quản Trị UTE Connect — Trường ĐH Sư phạm Kỹ thuật TP.HCM</string>
+    <string name="tv1_legal_contact_email">support@uteconnect.hcmute.edu.vn</string>
+    <string name="tv1_legal_contact_button">Liên hệ quản trị viên</string>
+    <string name="tv1_legal_contact_no_email_app">Không tìm thấy ứng dụng gửi email trên thiết bị.</string>
 </resources>
