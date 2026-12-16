@@ -16,6 +16,7 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.ute.connect.R;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
@@ -54,6 +55,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
         viewModel = new ViewModelProvider(this).get(PostDetailViewModel.class);
         commentAdapter = new CommentAdapter(this);
+        commentAdapter.setCurrentUid(SessionManager.getCurrentUid());
 
         binding.recyclerViewComments.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerViewComments.setAdapter(commentAdapter);
@@ -78,6 +80,8 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
     private void observeViewModel() {
         viewModel.getPost().observe(getViewLifecycleOwner(), this::bindPostHeader);
+        viewModel.getUserVote().observe(getViewLifecycleOwner(), this::updateVoteUi);
+        viewModel.getIsSaved().observe(getViewLifecycleOwner(), this::updateSaveUi);
 
         viewModel.getComments().observe(getViewLifecycleOwner(), comments -> {
             if (comments != null && !comments.isEmpty()) {
@@ -96,9 +100,23 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
             binding.swipeRefreshLayout.setRefreshing(isLoading);
         });
 
+        viewModel.getStatusMessage().observe(getViewLifecycleOwner(), msg -> {
+            if (msg != null && !msg.isEmpty()) {
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                viewModel.clearStatusMessage();
+            }
+        });
+
         viewModel.getError().observe(getViewLifecycleOwner(), errorMsg -> {
             if (errorMsg != null && !errorMsg.isEmpty()) {
                 Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_SHORT).show();
+                viewModel.clearError();
+            }
+        });
+
+        viewModel.getIsPostDeleted().observe(getViewLifecycleOwner(), isDeleted -> {
+            if (Boolean.TRUE.equals(isDeleted) && getView() != null) {
+                Navigation.findNavController(getView()).navigateUp();
             }
         });
     }
@@ -113,7 +131,12 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         String timeAgo = TimeUtils.formatRelativeTime(post.getCreatedAt());
         binding.postCard.tvPostMeta.setText("c/" + slug + " · " + timeAgo);
 
+        binding.postCard.tvPostTitle.setMaxLines(Integer.MAX_VALUE);
+        binding.postCard.tvPostTitle.setEllipsize(null);
         binding.postCard.tvPostTitle.setText(post.getTitle() != null ? post.getTitle() : "");
+
+        binding.postCard.tvPostExcerpt.setMaxLines(Integer.MAX_VALUE);
+        binding.postCard.tvPostExcerpt.setEllipsize(null);
         binding.postCard.tvPostExcerpt.setText(post.getContent() != null ? post.getContent() : "");
         binding.postCard.tvUpvoteCount.setText(String.valueOf(post.getUpvoteCount()));
         binding.postCard.tvCommentCount.setText(String.valueOf(post.getCommentCount()));
@@ -157,6 +180,28 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         binding.postCard.btnSave.setOnClickListener(v ->
                 viewModel.toggleSavePost(postId, currentUid)
         );
+    }
+
+    private void updateVoteUi(@Nullable Integer voteStateObj) {
+        int voteState = voteStateObj != null ? voteStateObj : 0;
+        int primaryColor = ContextCompat.getColor(requireContext(), R.color.ute_primary);
+        int secondaryColor = ContextCompat.getColor(requireContext(), R.color.ute_text_secondary);
+        int dangerColor = ContextCompat.getColor(requireContext(), R.color.ute_danger);
+
+        binding.postCard.ivUpvote.setColorFilter(voteState == 1 ? primaryColor : secondaryColor);
+        binding.postCard.tvUpvoteCount.setTextColor(voteState == 1 ? primaryColor : secondaryColor);
+        binding.postCard.btnDownvote.setColorFilter(voteState == -1 ? dangerColor : secondaryColor);
+    }
+
+    private void updateSaveUi(@Nullable Boolean isSavedObj) {
+        boolean isSaved = Boolean.TRUE.equals(isSavedObj);
+        int primaryColor = ContextCompat.getColor(requireContext(), R.color.ute_primary);
+        int secondaryColor = ContextCompat.getColor(requireContext(), R.color.ute_text_secondary);
+
+        binding.postCard.ivSave.setImageResource(isSaved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark);
+        binding.postCard.ivSave.setColorFilter(isSaved ? primaryColor : secondaryColor);
+        binding.postCard.tvSaveLabel.setText(isSaved ? R.string.action_saved : R.string.action_save);
+        binding.postCard.tvSaveLabel.setTextColor(isSaved ? primaryColor : secondaryColor);
     }
 
     private void openCommunityDetail(String slug) {
@@ -208,10 +253,12 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
                 Navigation.findNavController(requireView()).navigate(R.id.action_postDetail_to_editPost, args);
                 return true;
             } else if (item.getTitle() != null && "Xóa bài viết".equals(item.getTitle().toString())) {
-                viewModel.deletePost(postId);
-                Toast.makeText(requireContext(), "Đang xóa bài viết...", Toast.LENGTH_SHORT).show();
-                // Quay về màn hình trước
-                Navigation.findNavController(requireView()).navigateUp();
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.dialog_delete_post_title)
+                        .setMessage(R.string.dialog_delete_post_message)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.action_delete, (dialog, which) -> viewModel.deletePost(postId))
+                        .show();
                 return true;
             }
             Toast.makeText(requireContext(), item.getTitle(), Toast.LENGTH_SHORT).show();
@@ -236,7 +283,9 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
     @Override
     public void onUpvoteCommentClick(@NonNull Comment comment) {
-        Toast.makeText(requireContext(), "Upvote bình luận của " + comment.getAuthorName(), Toast.LENGTH_SHORT).show();
+        if (comment.getId() != null) {
+            viewModel.toggleUpvoteComment(postId, comment.getId(), SessionManager.getCurrentUid());
+        }
     }
 
     @Override

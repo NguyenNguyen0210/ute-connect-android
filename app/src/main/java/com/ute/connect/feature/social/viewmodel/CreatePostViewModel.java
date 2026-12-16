@@ -21,6 +21,7 @@ public class CreatePostViewModel extends ViewModel {
     private final PostRepository repository;
 
     private final MutableLiveData<Post> editingPostLiveData = new MutableLiveData<>();
+    private final MutableLiveData<List<String>> suggestedTagsLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoadingLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> statusMessageLiveData = new MutableLiveData<>();
     private final MutableLiveData<String> errorLiveData = new MutableLiveData<>();
@@ -32,6 +33,10 @@ public class CreatePostViewModel extends ViewModel {
 
     public LiveData<Post> getEditingPost() {
         return editingPostLiveData;
+    }
+
+    public LiveData<List<String>> getSuggestedTags() {
+        return suggestedTagsLiveData;
     }
 
     public LiveData<Boolean> getIsLoading() {
@@ -48,6 +53,20 @@ public class CreatePostViewModel extends ViewModel {
 
     public LiveData<Boolean> getIsSuccess() {
         return isSuccessLiveData;
+    }
+
+    public void loadSuggestedTags() {
+        repository.getSuggestedTags(new PostRepository.OnTagsLoadedListener() {
+            @Override
+            public void onSuccess(List<String> tagSlugs) {
+                suggestedTagsLiveData.setValue(tagSlugs);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Giữ danh sách gợi ý mặc định nếu lỗi mạng
+            }
+        });
     }
 
     public void loadEditPost(String postId) {
@@ -115,10 +134,11 @@ public class CreatePostViewModel extends ViewModel {
         String uid = SessionManager.getCurrentUid();
         String name = SessionManager.getCurrentDisplayName();
 
+        Post existing = editingPostLiveData.getValue();
         Post p = new Post(
                 postId,
-                uid,
-                name,
+                (isEditing && existing != null && existing.getAuthorId() != null) ? existing.getAuthorId() : uid,
+                (isEditing && existing != null && existing.getAuthorName() != null) ? existing.getAuthorName() : name,
                 communitySlug != null ? communitySlug : "ute-cntt",
                 communityName != null ? communityName : "UTE CNTT",
                 postType != null ? postType : "DISCUSSION",
@@ -126,9 +146,9 @@ public class CreatePostViewModel extends ViewModel {
                 content.trim(),
                 tags,
                 imageUrl != null ? imageUrl : "",
-                0,
-                0,
-                Timestamp.now()
+                (isEditing && existing != null) ? existing.getUpvoteCount() : 0,
+                (isEditing && existing != null) ? existing.getCommentCount() : 0,
+                (isEditing && existing != null && existing.getCreatedAt() != null) ? existing.getCreatedAt() : Timestamp.now()
         );
 
         PostRepository.OnActionResultListener listener = new PostRepository.OnActionResultListener() {

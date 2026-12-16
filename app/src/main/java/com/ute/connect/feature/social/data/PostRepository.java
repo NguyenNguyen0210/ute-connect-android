@@ -1,15 +1,26 @@
 package com.ute.connect.feature.social.data;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.ute.connect.core.firebase.FirebaseService;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
+import com.ute.connect.core.model.Tag;
+import com.ute.connect.core.model.User;
 import com.ute.connect.core.utils.Constants;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class PostRepository {
     private final FirebaseFirestore db;
@@ -40,6 +51,46 @@ public class PostRepository {
 
     public interface OnActionResultListener {
         void onSuccess();
+        void onError(Exception e);
+    }
+
+    public interface OnVoteResultListener {
+        void onSuccess(int newVoteState, int newUpvoteCount);
+        void onError(Exception e);
+    }
+
+    public interface OnUserVoteLoadedListener {
+        void onSuccess(int voteState);
+        void onError(Exception e);
+    }
+
+    public interface OnUserVotesLoadedListener {
+        void onSuccess(Map<String, Integer> userVotes);
+        void onError(Exception e);
+    }
+
+    public interface OnCommentUpvoteResultListener {
+        void onSuccess(boolean isUpvoted, int newUpvoteCount);
+        void onError(Exception e);
+    }
+
+    public interface OnSavedPostIdsLoadedListener {
+        void onSuccess(Set<String> savedPostIds);
+        void onError(Exception e);
+    }
+
+    public interface OnSavedStateLoadedListener {
+        void onSuccess(boolean isSaved);
+        void onError(Exception e);
+    }
+
+    public interface OnSaveToggleResultListener {
+        void onSuccess(boolean isNowSaved);
+        void onError(Exception e);
+    }
+
+    public interface OnTagsLoadedListener {
+        void onSuccess(List<String> tagSlugs);
         void onError(Exception e);
     }
 
@@ -75,10 +126,72 @@ public class PostRepository {
                 .addOnFailureListener(listener::onError);
     }
 
-    // Lấy bài viết "Đang theo dõi" (Các cộng đồng chính)
-    public void getFollowingPosts(OnPostLoadedListener listener) {
+    // Lấy bài viết "Đang theo dõi" dựa theo danh sách joinedCommunities thực tế của user
+    public void getFollowingPosts(String uid, OnPostLoadedListener listener) {
+        if (uid == null || uid.isEmpty()) {
+            listener.onSuccess(new ArrayList<>());
+            return;
+        }
+        db.collection(Constants.COL_USERS).document(uid)
+                .get()
+                .addOnSuccessListener(userSnap -> {
+                    List<String> joined = new ArrayList<>();
+                    if (userSnap.exists()) {
+                        User user = userSnap.toObject(User.class);
+                        if (user != null && user.getJoinedCommunities() != null) {
+                            joined.addAll(user.getJoinedCommunities());
+                        }
+                    }
+                    if (joined.isEmpty()) {
+                        listener.onSuccess(new ArrayList<>());
+                        return;
+                    }
+                    // Firestore whereIn giới hạn tối đa 10 phần tử
+                    List<String> querySlugs = joined.size() > 10 ? joined.subList(0, 10) : joined;
+                    db.collection(Constants.COL_POSTS)
+                            .whereIn("communitySlug", querySlugs)
+                            .orderBy("createdAt", Query.Direction.DESCENDING)
+                            .limit(20)
+                            .get()
+                            .addOnSuccessListener(queryDocumentSnapshots -> {
+                                List<Post> posts = new ArrayList<>();
+                                if (!queryDocumentSnapshots.isEmpty()) {
+                                    posts = queryDocumentSnapshots.toObjects(Post.class);
+                                }
+                                listener.onSuccess(posts);
+                            })
+                            .addOnFailureListener(e -> {
+                                // Fallback lọc phía client nếu thiếu composite index
+                                db.collection(Constants.COL_POSTS)
+                                        .orderBy("createdAt", Query.Direction.DESCENDING)
+                                        .limit(50)
+                                        .get()
+                                        .addOnSuccessListener(allSnaps -> {
+                                            List<Post> filtered = new ArrayList<>();
+                                            if (!allSnaps.isEmpty()) {
+                                                Set<String> joinedSet = new HashSet<>(joined);
+                                                for (Post p : allSnaps.toObjects(Post.class)) {
+                                                    if (p.getCommunitySlug() != null && joinedSet.contains(p.getCommunitySlug())) {
+                                                        filtered.add(p);
+                                                    }
+                                                }
+                                            }
+                                            listener.onSuccess(filtered);
+                                        })
+                                        .addOnFailureListener(listener::onError);
+                            });
+                })
+                .addOnFailureListener(listener::onError);
+    }
+
+    // Lấy danh sách bài viết thuộc 1 cộng đồng cụ thể
+    public void getPostsByCommunity(String communitySlug, OnPostLoadedListener listener) {
+        if (communitySlug == null || communitySlug.isEmpty()) {
+            getLatestPosts(listener);
+            return;
+        }
         db.collection(Constants.COL_POSTS)
-                .whereIn("communitySlug", java.util.Arrays.asList("ute-cntt", "goc-hoc-tap"))
+                .whereEqualTo("communitySlug", communitySlug)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(20)
                 .get()
@@ -90,8 +203,23 @@ public class PostRepository {
                     listener.onSuccess(posts);
                 })
                 .addOnFailureListener(e -> {
-                    // Fallback to latest posts if index missing or error
-                    getLatestPosts(listener);
+                    // Fallback filtering client-side if Firestore composite index is missing
+                    db.collection(Constants.COL_POSTS)
+                            .orderBy("createdAt", Query.Direction.DESCENDING)
+                            .limit(50)
+                            .get()
+                            .addOnSuccessListener(queryDocumentSnapshots -> {
+                                List<Post> filtered = new ArrayList<>();
+                                if (!queryDocumentSnapshots.isEmpty()) {
+                                    for (Post p : queryDocumentSnapshots.toObjects(Post.class)) {
+                                        if (communitySlug.equalsIgnoreCase(p.getCommunitySlug())) {
+                                            filtered.add(p);
+                                        }
+                                    }
+                                }
+                                listener.onSuccess(filtered);
+                            })
+                            .addOnFailureListener(listener::onError);
                 });
     }
 
@@ -145,93 +273,247 @@ public class PostRepository {
                 .addOnFailureListener(listener::onError);
     }
 
-    // Upvote bài viết với Transaction (posts/{postId}/votes/{uid})
-    public void upvotePost(String postId, String uid, OnActionResultListener listener) {
-        if (postId == null || uid == null) return;
+    // Upvote / Downvote bài viết bằng Transaction (posts/{postId}/votes/{uid})
+    // Hỗ trợ đầy đủ: vote mới (+1/-1), bấm lại để hủy (0), hoặc đổi chiều trực tiếp (+1 <-> -1, delta ±2)
+    public void votePost(String postId, String uid, int targetVote, OnVoteResultListener listener) {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) return;
+        if (targetVote != 1 && targetVote != -1) return;
+
+        DocumentReference voteDocRef = db.collection(Constants.COL_POSTS).document(postId)
+                .collection(Constants.SUB_VOTES).document(uid);
+        DocumentReference postDocRef = db.collection(Constants.COL_POSTS).document(postId);
+
         db.runTransaction(transaction -> {
-            var voteDocRef = db.collection(Constants.COL_POSTS).document(postId)
-                    .collection("votes").document(uid);
-            var postDocRef = db.collection(Constants.COL_POSTS).document(postId);
+            DocumentSnapshot voteSnap = transaction.get(voteDocRef);
+            DocumentSnapshot postSnap = transaction.get(postDocRef);
 
-            var voteSnap = transaction.get(voteDocRef);
-            var postSnap = transaction.get(postDocRef);
-
-            long currentUpvotes = postSnap.exists() && postSnap.contains("upvoteCount")
-                    ? postSnap.getLong("upvoteCount") : 0;
-
-            if (voteSnap.exists() && Integer.valueOf(1).equals(voteSnap.get("voteType", Integer.class))) {
-                // Đã upvote -> Hủy upvote
-                transaction.delete(voteDocRef);
-                transaction.update(postDocRef, "upvoteCount", Math.max(0, currentUpvotes - 1));
-            } else {
-                // Chưa upvote -> Upvote +1
-                java.util.Map<String, Object> voteData = new java.util.HashMap<>();
-                voteData.put("voteType", 1);
-                voteData.put("votedAt", com.google.firebase.Timestamp.now());
-                transaction.set(voteDocRef, voteData);
-                transaction.update(postDocRef, "upvoteCount", currentUpvotes + 1);
+            if (!postSnap.exists()) {
+                throw new IllegalStateException("Không tìm thấy bài viết");
             }
-            return null;
-        }).addOnSuccessListener(unused -> {
-            if (listener != null) listener.onSuccess();
+
+            long currentUpvotes = postSnap.contains("upvoteCount") && postSnap.getLong("upvoteCount") != null
+                    ? postSnap.getLong("upvoteCount") : 0L;
+
+            int oldVote = extractVoteType(voteSnap);
+            int newVote = (oldVote == targetVote) ? 0 : targetVote;
+            int delta = newVote - oldVote;
+            long newUpvotes = currentUpvotes + delta;
+
+            if (newVote == 0) {
+                transaction.delete(voteDocRef);
+            } else {
+                Map<String, Object> voteData = new HashMap<>();
+                voteData.put("voteType", newVote);
+                voteData.put("votedAt", Timestamp.now());
+                transaction.set(voteDocRef, voteData);
+            }
+
+            transaction.update(postDocRef, "upvoteCount", newUpvotes);
+            return new int[]{newVote, (int) newUpvotes};
+        }).addOnSuccessListener(result -> {
+            if (listener != null && result != null && result.length == 2) {
+                listener.onSuccess(result[0], result[1]);
+            }
         }).addOnFailureListener(e -> {
             if (listener != null) listener.onError(e);
         });
     }
 
-    // Downvote bài viết với Transaction (posts/{postId}/votes/{uid})
-    public void downvotePost(String postId, String uid, OnActionResultListener listener) {
-        if (postId == null || uid == null) return;
-        db.runTransaction(transaction -> {
-            var voteDocRef = db.collection(Constants.COL_POSTS).document(postId)
-                    .collection("votes").document(uid);
-            var postDocRef = db.collection(Constants.COL_POSTS).document(postId);
+    public void upvotePost(String postId, String uid, OnVoteResultListener listener) {
+        votePost(postId, uid, 1, listener);
+    }
 
-            var voteSnap = transaction.get(voteDocRef);
-            var postSnap = transaction.get(postDocRef);
+    public void downvotePost(String postId, String uid, OnVoteResultListener listener) {
+        votePost(postId, uid, -1, listener);
+    }
 
-            long currentUpvotes = postSnap.exists() && postSnap.contains("upvoteCount")
-                    ? postSnap.getLong("upvoteCount") : 0;
+    // Lấy trạng thái vote hiện tại của user cho 1 bài viết (1 | -1 | 0)
+    public void getUserVoteForPost(String postId, String uid, OnUserVoteLoadedListener listener) {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) {
+            if (listener != null) listener.onSuccess(0);
+            return;
+        }
+        db.collection(Constants.COL_POSTS).document(postId)
+                .collection(Constants.SUB_VOTES).document(uid)
+                .get()
+                .addOnSuccessListener(snap -> {
+                    if (listener != null) listener.onSuccess(extractVoteType(snap));
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
 
-            if (voteSnap.exists() && Integer.valueOf(-1).equals(voteSnap.get("voteType", Integer.class))) {
-                // Đã downvote -> Hủy downvote
-                transaction.delete(voteDocRef);
-                transaction.update(postDocRef, "upvoteCount", currentUpvotes + 1);
-            } else {
-                // Chưa downvote -> Downvote -1
-                java.util.Map<String, Object> voteData = new java.util.HashMap<>();
-                voteData.put("voteType", -1);
-                voteData.put("votedAt", com.google.firebase.Timestamp.now());
-                transaction.set(voteDocRef, voteData);
-                transaction.update(postDocRef, "upvoteCount", Math.max(0, currentUpvotes - 1));
+    // Lấy trạng thái vote của user cho danh sách bài viết
+    public void getUserVotesForPosts(List<Post> posts, String uid, OnUserVotesLoadedListener listener) {
+        if (posts == null || posts.isEmpty() || uid == null || uid.isEmpty()) {
+            if (listener != null) listener.onSuccess(new HashMap<>());
+            return;
+        }
+
+        List<String> postIds = new ArrayList<>();
+        List<Task<DocumentSnapshot>> tasks = new ArrayList<>();
+        for (Post post : posts) {
+            if (post != null && post.getId() != null && !post.getId().isEmpty()) {
+                postIds.add(post.getId());
+                tasks.add(db.collection(Constants.COL_POSTS)
+                        .document(post.getId())
+                        .collection(Constants.SUB_VOTES)
+                        .document(uid)
+                        .get());
             }
-            return null;
-        }).addOnSuccessListener(unused -> {
-            if (listener != null) listener.onSuccess();
+        }
+
+        if (tasks.isEmpty()) {
+            if (listener != null) listener.onSuccess(new HashMap<>());
+            return;
+        }
+
+        Tasks.whenAllComplete(tasks)
+                .addOnSuccessListener(completedTasks -> {
+                    Map<String, Integer> votes = new HashMap<>();
+                    for (int i = 0; i < completedTasks.size(); i++) {
+                        Task<?> task = completedTasks.get(i);
+                        if (task.isSuccessful() && task.getResult() instanceof DocumentSnapshot) {
+                            DocumentSnapshot snap = (DocumentSnapshot) task.getResult();
+                            int voteType = extractVoteType(snap);
+                            if (voteType != 0) {
+                                votes.put(postIds.get(i), voteType);
+                            }
+                        }
+                    }
+                    if (listener != null) listener.onSuccess(votes);
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
+
+    // Upvote / hủy upvote bình luận bằng Transaction trên posts/{postId}/comments/{commentId}
+    public void toggleUpvoteComment(String postId, String commentId, String uid, OnCommentUpvoteResultListener listener) {
+        if (postId == null || postId.isEmpty() || commentId == null || commentId.isEmpty()
+                || uid == null || uid.isEmpty()) {
+            return;
+        }
+
+        DocumentReference commentRef = db.collection(Constants.COL_POSTS).document(postId)
+                .collection(Constants.SUB_COMMENTS).document(commentId);
+
+        db.runTransaction(transaction -> {
+            DocumentSnapshot snap = transaction.get(commentRef);
+            if (!snap.exists()) {
+                throw new IllegalStateException("Không tìm thấy bình luận");
+            }
+
+            long currentUpvotes = snap.contains("upvoteCount") && snap.getLong("upvoteCount") != null
+                    ? snap.getLong("upvoteCount") : 0L;
+
+            List<String> upvotedBy = new ArrayList<>();
+            Object rawList = snap.get("upvotedBy");
+            if (rawList instanceof List<?>) {
+                for (Object item : (List<?>) rawList) {
+                    if (item instanceof String) {
+                        upvotedBy.add((String) item);
+                    }
+                }
+            }
+
+            boolean nowUpvoted;
+            long newUpvotes;
+            if (upvotedBy.contains(uid)) {
+                upvotedBy.remove(uid);
+                nowUpvoted = false;
+                newUpvotes = Math.max(0, currentUpvotes - 1);
+            } else {
+                upvotedBy.add(uid);
+                nowUpvoted = true;
+                newUpvotes = currentUpvotes + 1;
+            }
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("upvoteCount", newUpvotes);
+            updates.put("upvotedBy", upvotedBy);
+            transaction.update(commentRef, updates);
+
+            return new int[]{nowUpvoted ? 1 : 0, (int) newUpvotes};
+        }).addOnSuccessListener(result -> {
+            if (listener != null && result != null && result.length == 2) {
+                listener.onSuccess(result[0] == 1, result[1]);
+            }
         }).addOnFailureListener(e -> {
             if (listener != null) listener.onError(e);
         });
+    }
+
+    private int extractVoteType(DocumentSnapshot voteSnap) {
+        if (voteSnap == null || !voteSnap.exists()) return 0;
+        Object raw = voteSnap.get("voteType");
+        if (raw instanceof Number) {
+            int val = ((Number) raw).intValue();
+            if (val == 1 || val == -1) return val;
+        }
+        return 0;
+    }
+
+    // Lấy danh sách ID bài viết đã lưu của user
+    public void getSavedPostIds(String uid, OnSavedPostIdsLoadedListener listener) {
+        if (uid == null || uid.isEmpty()) {
+            if (listener != null) listener.onSuccess(new HashSet<>());
+            return;
+        }
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection(Constants.SUB_SAVED_POSTS)
+                .get()
+                .addOnSuccessListener(querySnaps -> {
+                    Set<String> ids = new HashSet<>();
+                    if (querySnaps != null) {
+                        for (DocumentSnapshot doc : querySnaps.getDocuments()) {
+                            ids.add(doc.getId());
+                        }
+                    }
+                    if (listener != null) listener.onSuccess(ids);
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
+
+    // Kiểm tra 1 bài viết có đang được user lưu hay không
+    public void isPostSaved(String postId, String uid, OnSavedStateLoadedListener listener) {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) {
+            if (listener != null) listener.onSuccess(false);
+            return;
+        }
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection(Constants.SUB_SAVED_POSTS).document(postId)
+                .get()
+                .addOnSuccessListener(snap -> {
+                    if (listener != null) listener.onSuccess(snap != null && snap.exists());
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
     }
 
     // Toggle Lưu bài viết vào users/{uid}/savedPosts/{postId}
-    public void toggleSavePost(String postId, String uid, OnActionResultListener listener) {
-        if (postId == null || uid == null) return;
-        var savedDocRef = db.collection(Constants.COL_USERS).document(uid)
+    public void toggleSavePost(String postId, String uid, OnSaveToggleResultListener listener) {
+        if (postId == null || postId.isEmpty() || uid == null || uid.isEmpty()) return;
+        DocumentReference savedDocRef = db.collection(Constants.COL_USERS).document(uid)
                 .collection(Constants.SUB_SAVED_POSTS).document(postId);
 
         savedDocRef.get().addOnSuccessListener(snap -> {
             if (snap.exists()) {
                 // Đã lưu -> Bỏ lưu
                 savedDocRef.delete()
-                        .addOnSuccessListener(u -> { if (listener != null) listener.onSuccess(); })
+                        .addOnSuccessListener(u -> { if (listener != null) listener.onSuccess(false); })
                         .addOnFailureListener(e -> { if (listener != null) listener.onError(e); });
             } else {
                 // Chưa lưu -> Lưu bài
-                java.util.Map<String, Object> data = new java.util.HashMap<>();
+                Map<String, Object> data = new HashMap<>();
                 data.put("postId", postId);
-                data.put("savedAt", com.google.firebase.Timestamp.now());
+                data.put("savedAt", Timestamp.now());
                 savedDocRef.set(data)
-                        .addOnSuccessListener(u -> { if (listener != null) listener.onSuccess(); })
+                        .addOnSuccessListener(u -> { if (listener != null) listener.onSuccess(true); })
                         .addOnFailureListener(e -> { if (listener != null) listener.onError(e); });
             }
         }).addOnFailureListener(e -> {
@@ -239,7 +521,48 @@ public class PostRepository {
         });
     }
 
-    // Tạo bài viết mới
+    // Lấy danh sách thẻ gợi ý từ collection tags
+    public void getSuggestedTags(OnTagsLoadedListener listener) {
+        db.collection(Constants.COL_TAGS)
+                .orderBy("postCount", Query.Direction.DESCENDING)
+                .limit(20)
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    List<String> tagSlugs = new ArrayList<>();
+                    if (snaps != null) {
+                        for (DocumentSnapshot doc : snaps.getDocuments()) {
+                            Tag tag = doc.toObject(Tag.class);
+                            String slug = (tag != null && tag.getSlug() != null && !tag.getSlug().isEmpty())
+                                    ? tag.getSlug() : doc.getId();
+                            if (!tagSlugs.contains(slug)) {
+                                tagSlugs.add(slug);
+                            }
+                        }
+                    }
+                    if (listener != null) listener.onSuccess(tagSlugs);
+                })
+                .addOnFailureListener(e -> {
+                    db.collection(Constants.COL_TAGS)
+                            .limit(20)
+                            .get()
+                            .addOnSuccessListener(snaps -> {
+                                List<String> tagSlugs = new ArrayList<>();
+                                if (snaps != null) {
+                                    for (DocumentSnapshot doc : snaps.getDocuments()) {
+                                        if (!tagSlugs.contains(doc.getId())) {
+                                            tagSlugs.add(doc.getId());
+                                        }
+                                    }
+                                }
+                                if (listener != null) listener.onSuccess(tagSlugs);
+                            })
+                            .addOnFailureListener(err -> {
+                                if (listener != null) listener.onError(err);
+                            });
+                });
+    }
+
+    // Tạo bài viết mới và tăng postCount của cộng đồng + user
     public void createPost(Post post, OnActionResultListener listener) {
         if (post == null) return;
         String id = post.getId() != null && !post.getId().trim().isEmpty()
@@ -250,6 +573,7 @@ public class PostRepository {
         db.collection(Constants.COL_POSTS).document(id)
                 .set(post)
                 .addOnSuccessListener(unused -> {
+                    adjustPostCounts(post.getCommunitySlug(), post.getAuthorId(), 1);
                     if (listener != null) listener.onSuccess();
                 })
                 .addOnFailureListener(e -> {
@@ -257,12 +581,21 @@ public class PostRepository {
                 });
     }
 
-    // Cập nhật bài viết đã có
+    // Cập nhật chỉ các trường được chỉnh sửa (giữ nguyên upvoteCount, commentCount, createdAt, authorId, authorName)
     public void updatePost(Post post, OnActionResultListener listener) {
-        if (post == null || post.getId() == null) return;
+        if (post == null || post.getId() == null || post.getId().isEmpty()) return;
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("communitySlug", post.getCommunitySlug());
+        updates.put("communityName", post.getCommunityName());
+        updates.put("postType", post.getPostType());
+        updates.put("title", post.getTitle());
+        updates.put("content", post.getContent());
+        updates.put("tags", post.getTags() != null ? post.getTags() : new ArrayList<>());
+        updates.put("imageUrl", post.getImageUrl() != null ? post.getImageUrl() : "");
 
         db.collection(Constants.COL_POSTS).document(post.getId())
-                .set(post)
+                .update(updates)
                 .addOnSuccessListener(unused -> {
                     if (listener != null) listener.onSuccess();
                 })
@@ -271,17 +604,45 @@ public class PostRepository {
                 });
     }
 
-    // Xóa bài viết
-    public void deletePost(String postId, OnActionResultListener listener) {
+    // Xóa bài viết và giảm postCount của cộng đồng + user
+    public void deletePost(String postId, String communitySlug, String authorId, OnActionResultListener listener) {
         if (postId == null || postId.isEmpty()) return;
 
         db.collection(Constants.COL_POSTS).document(postId)
                 .delete()
                 .addOnSuccessListener(unused -> {
+                    adjustPostCounts(communitySlug, authorId, -1);
                     if (listener != null) listener.onSuccess();
                 })
                 .addOnFailureListener(e -> {
                     if (listener != null) listener.onError(e);
                 });
+    }
+
+    private void adjustPostCounts(String communitySlug, String authorId, int delta) {
+        if (communitySlug != null && !communitySlug.isEmpty()) {
+            DocumentReference commRef = db.collection(Constants.COL_COMMUNITIES).document(communitySlug);
+            db.runTransaction(transaction -> {
+                DocumentSnapshot snap = transaction.get(commRef);
+                if (snap.exists()) {
+                    long current = snap.contains("postCount") && snap.getLong("postCount") != null
+                            ? snap.getLong("postCount") : 0L;
+                    transaction.update(commRef, "postCount", Math.max(0, current + delta));
+                }
+                return null;
+            });
+        }
+        if (authorId != null && !authorId.isEmpty()) {
+            DocumentReference userRef = db.collection(Constants.COL_USERS).document(authorId);
+            db.runTransaction(transaction -> {
+                DocumentSnapshot snap = transaction.get(userRef);
+                if (snap.exists()) {
+                    long current = snap.contains("postCount") && snap.getLong("postCount") != null
+                            ? snap.getLong("postCount") : 0L;
+                    transaction.update(userRef, "postCount", Math.max(0, current + delta));
+                }
+                return null;
+            });
+        }
     }
 }
