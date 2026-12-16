@@ -60,7 +60,6 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
         // Toolbar navigation
         binding.btnBack.setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
-        binding.btnOptions.setOnClickListener(this::showOptionsMenu);
 
         // Swipe refresh
         binding.swipeRefreshLayout.setOnRefreshListener(() -> viewModel.loadPostAndComments(postId));
@@ -145,6 +144,10 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         String currentUid = SessionManager.getCurrentUid();
         binding.postCard.tvPostMeta.setOnClickListener(v -> openCommunityDetail(slug));
         binding.postCard.tvCommunityAvatar.setOnClickListener(v -> openCommunityDetail(slug));
+        
+        binding.postCard.btnOptions.setVisibility(View.VISIBLE);
+        binding.postCard.btnOptions.setOnClickListener(this::showOptionsMenu);
+        
         binding.postCard.btnUpvote.setOnClickListener(v ->
                 viewModel.upvotePost(postId, currentUid)
         );
@@ -181,9 +184,36 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
     private void showOptionsMenu(View anchor) {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        
+        // Kiểm tra xem user hiện tại có phải chủ bài viết hay không
+        String currentUid = SessionManager.getCurrentUid();
+        boolean isOwner = viewModel.getPost().getValue() != null && 
+                          currentUid.equals(viewModel.getPost().getValue().getAuthorId());
+
+        if (isOwner) {
+            popup.getMenu().add("Sửa bài viết");
+            popup.getMenu().add("Xóa bài viết");
+        }
+        
         popup.getMenu().add("Chia sẻ bài viết");
-        popup.getMenu().add("Báo cáo vi phạm");
+        
+        if (!isOwner) {
+            popup.getMenu().add("Báo cáo vi phạm");
+        }
+
         popup.setOnMenuItemClickListener(item -> {
+            if (item.getTitle() != null && "Sửa bài viết".equals(item.getTitle().toString())) {
+                Bundle args = new Bundle();
+                args.putString("editPostId", postId);
+                Navigation.findNavController(requireView()).navigate(R.id.action_postDetail_to_editPost, args);
+                return true;
+            } else if (item.getTitle() != null && "Xóa bài viết".equals(item.getTitle().toString())) {
+                viewModel.deletePost(postId);
+                Toast.makeText(requireContext(), "Đang xóa bài viết...", Toast.LENGTH_SHORT).show();
+                // Quay về màn hình trước
+                Navigation.findNavController(requireView()).navigateUp();
+                return true;
+            }
             Toast.makeText(requireContext(), item.getTitle(), Toast.LENGTH_SHORT).show();
             return true;
         });

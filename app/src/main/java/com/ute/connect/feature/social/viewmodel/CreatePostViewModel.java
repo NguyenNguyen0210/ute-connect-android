@@ -1,0 +1,154 @@
+package com.ute.connect.feature.social.viewmodel;
+
+import android.content.Context;
+import android.net.Uri;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import com.google.firebase.Timestamp;
+import com.ute.connect.core.model.Post;
+import com.ute.connect.core.session.SessionManager;
+import com.ute.connect.core.storage.MediaStorageService;
+import com.ute.connect.feature.social.data.PostRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+public class CreatePostViewModel extends ViewModel {
+    private final PostRepository repository;
+
+    private final MutableLiveData<Post> editingPostLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> isLoadingLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<String> statusMessageLiveData = new MutableLiveData<>();
+    private final MutableLiveData<String> errorLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> isSuccessLiveData = new MutableLiveData<>();
+
+    public CreatePostViewModel() {
+        repository = new PostRepository();
+    }
+
+    public LiveData<Post> getEditingPost() {
+        return editingPostLiveData;
+    }
+
+    public LiveData<Boolean> getIsLoading() {
+        return isLoadingLiveData;
+    }
+
+    public LiveData<String> getStatusMessage() {
+        return statusMessageLiveData;
+    }
+
+    public LiveData<String> getError() {
+        return errorLiveData;
+    }
+
+    public LiveData<Boolean> getIsSuccess() {
+        return isSuccessLiveData;
+    }
+
+    public void loadEditPost(String postId) {
+        if (postId == null || postId.trim().isEmpty()) return;
+        isLoadingLiveData.setValue(true);
+        repository.getPostById(postId, new PostRepository.OnSinglePostLoadedListener() {
+            @Override
+            public void onSuccess(Post post) {
+                editingPostLiveData.setValue(post);
+                isLoadingLiveData.setValue(false);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                errorLiveData.setValue("Lỗi tải bài viết: " + e.getMessage());
+                isLoadingLiveData.setValue(false);
+            }
+        });
+    }
+
+    public void submitPost(Context context, String editPostId, String communitySlug,
+                           String communityName, String postType, String title,
+                           String content, List<String> tags, Uri selectedImageUri,
+                           String existingImageUrl) {
+        if (title == null || title.trim().isEmpty()) {
+            errorLiveData.setValue("Vui lòng nhập tiêu đề bài viết");
+            return;
+        }
+        if (content == null || content.trim().isEmpty()) {
+            errorLiveData.setValue("Vui lòng nhập nội dung bài viết");
+            return;
+        }
+
+        isLoadingLiveData.setValue(true);
+
+        boolean isEditing = (editPostId != null && !editPostId.trim().isEmpty());
+        String targetPostId = isEditing ? editPostId : "post_" + UUID.randomUUID().toString().substring(0, 8);
+
+        // Trường hợp 1: Có chọn ảnh mới -> Upload lên R2 trước
+        if (selectedImageUri != null && context != null) {
+            statusMessageLiveData.setValue("Đang tải ảnh lên...");
+            MediaStorageService.getInstance().uploadPostImage(context, selectedImageUri, targetPostId, new MediaStorageService.UploadCallback() {
+                @Override
+                public void onSuccess(@NonNull String publicUrl) {
+                    savePostToFirestore(targetPostId, communitySlug, communityName, postType, title, content, tags, publicUrl, isEditing);
+                }
+
+                @Override
+                public void onError(@NonNull String message) {
+                    // Nếu lỗi R2 (chưa cấu hình endpoint), thông báo nhưng vẫn cho tạo bài
+                    errorLiveData.setValue("Tải ảnh thất bại: " + message);
+                    savePostToFirestore(targetPostId, communitySlug, communityName, postType, title, content, tags, existingImageUrl, isEditing);
+                }
+            });
+        } else {
+            // Trường hợp 2: Không có ảnh mới
+            savePostToFirestore(targetPostId, communitySlug, communityName, postType, title, content, tags, existingImageUrl, isEditing);
+        }
+    }
+
+    private void savePostToFirestore(String postId, String communitySlug, String communityName,
+                                     String postType, String title, String content,
+                                     List<String> tags, String imageUrl, boolean isEditing) {
+        statusMessageLiveData.setValue("Đang lưu bài viết...");
+        String uid = SessionManager.getCurrentUid();
+        String name = SessionManager.getCurrentDisplayName();
+
+        Post p = new Post(
+                postId,
+                uid,
+                name,
+                communitySlug != null ? communitySlug : "ute-cntt",
+                communityName != null ? communityName : "UTE CNTT",
+                postType != null ? postType : "DISCUSSION",
+                title.trim(),
+                content.trim(),
+                tags,
+                imageUrl != null ? imageUrl : "",
+                0,
+                0,
+                Timestamp.now()
+        );
+
+        PostRepository.OnActionResultListener listener = new PostRepository.OnActionResultListener() {
+            @Override
+            public void onSuccess() {
+                isLoadingLiveData.setValue(false);
+                isSuccessLiveData.setValue(true);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                isLoadingLiveData.setValue(false);
+                errorLiveData.setValue("Lỗi lưu bài viết: " + e.getMessage());
+            }
+        };
+
+        if (isEditing) {
+            repository.updatePost(p, listener);
+        } else {
+            repository.createPost(p, listener);
+        }
+    }
+}
