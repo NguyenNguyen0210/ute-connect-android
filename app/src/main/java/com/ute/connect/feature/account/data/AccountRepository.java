@@ -1,6 +1,7 @@
 package com.ute.connect.feature.account.data;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.FirebaseTooManyRequestsException;
@@ -24,10 +25,13 @@ import com.ute.connect.core.model.User;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -47,6 +51,11 @@ public class AccountRepository {
 
     public interface OnActionListener {
         void onSuccess();
+        void onError(@NonNull String message);
+    }
+
+    public interface OnOtpSentListener {
+        void onSuccess(@NonNull String otpCode);
         void onError(@NonNull String message);
     }
 
@@ -228,6 +237,151 @@ public class AccountRepository {
                 .addOnSuccessListener(unused -> listener.onSuccess())
                 .addOnFailureListener(e ->
                         listener.onError("Không thể bỏ qua bước khởi tạo: " + e.getMessage()));
+    }
+
+    public void sendVerificationHybrid(@NonNull String email, @NonNull OnOtpSentListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || auth == null || db == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        FirebaseUser fbUser = auth.getCurrentUser();
+        if (fbUser != null && !fbUser.isAnonymous()) {
+            fbUser.sendEmailVerification();
+        }
+
+        int codeNum = 100000 + new SecureRandom().nextInt(900000);
+        String otpCode = String.format(Locale.US, "%06d", codeNum);
+        String uid = SessionManager.getCurrentUid();
+
+        Map<String, Object> otpData = new HashMap<>();
+        otpData.put("code", otpCode);
+        otpData.put("email", email.trim());
+        otpData.put("createdAt", Timestamp.now());
+        otpData.put("expiresAt", new Timestamp(new Date(System.currentTimeMillis() + 10 * 60_000L)));
+
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection("verificationCodes").document("current")
+                .set(otpData)
+                .addOnSuccessListener(unused -> listener.onSuccess(otpCode))
+                .addOnFailureListener(e ->
+                        listener.onError("Không thể tạo mã xác minh: " + e.getMessage()));
+    }
+
+    public void verifyOtpCode(@NonNull String inputCode, @NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || db == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        String uid = SessionManager.getCurrentUid();
+        db.collection(Constants.COL_USERS).document(uid)
+                .collection("verificationCodes").document("current")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!snapshot.exists()) {
+                        listener.onError("Chưa có mã OTP. Vui lòng bấm gửi lại mã.");
+                        return;
+                    }
+                    String savedCode = snapshot.getString("code");
+                    Timestamp expiresAt = snapshot.getTimestamp("expiresAt");
+                    boolean notExpired = expiresAt == null
+                            || expiresAt.toDate().after(new Date());
+
+                    if (savedCode != null && savedCode.equals(inputCode.trim()) && notExpired) {
+                        Map<String, Object> userUpdate = new HashMap<>();
+                        userUpdate.put("emailVerified", true);
+                        db.collection(Constants.COL_USERS).document(uid)
+                                .set(userUpdate, SetOptions.merge())
+                                .addOnSuccessListener(unused -> {
+                                    snapshot.getReference().delete();
+                                    listener.onSuccess();
+                                })
+                                .addOnFailureListener(e ->
+                                        listener.onError("Không thể cập nhật trạng thái xác minh: "
+                                                + e.getMessage()));
+                    } else {
+                        listener.onError("Mã OTP không chính xác hoặc đã hết hạn.");
+                    }
+                })
+                .addOnFailureListener(e ->
+                        listener.onError("Không thể kiểm tra mã OTP: " + e.getMessage()));
+    }
+
+    public void checkEmailLinkVerified(@NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || auth == null || db == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        FirebaseUser fbUser = auth.getCurrentUser();
+        if (fbUser == null || fbUser.isAnonymous()) {
+            listener.onError("Vui lòng đăng nhập lại hoặc nhập mã OTP 6 số.");
+            return;
+        }
+
+        fbUser.reload()
+                .addOnSuccessListener(unused -> {
+                    if (fbUser.isEmailVerified()) {
+                        Map<String, Object> userUpdate = new HashMap<>();
+                        userUpdate.put("emailVerified", true);
+                        db.collection(Constants.COL_USERS).document(fbUser.getUid())
+                                .set(userUpdate, SetOptions.merge())
+                                .addOnSuccessListener(v -> listener.onSuccess())
+                                .addOnFailureListener(e -> listener.onSuccess());
+                    } else {
+                        listener.onError("Email chưa được xác minh. Hãy mở liên kết trong hộp thư hoặc nhập mã OTP 6 số.");
+                    }
+                })
+                .addOnFailureListener(e -> listener.onError(mapAuthException(e, true)));
+    }
+
+    public void sendPasswordResetEmail(@NonNull String email, @NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        if (!service.isConfigured() || auth == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        auth.sendPasswordResetEmail(email.trim())
+                .addOnSuccessListener(unused -> listener.onSuccess())
+                .addOnFailureListener(e -> listener.onError(mapAuthException(e, true)));
+    }
+
+    public void confirmPasswordReset(@Nullable String oobCode, @NonNull String newPassword,
+                                     @NonNull OnActionListener listener) {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        if (!service.isConfigured() || auth == null) {
+            listener.onError("Firebase chưa được cấu hình.");
+            return;
+        }
+
+        if (oobCode != null && !oobCode.trim().isEmpty()) {
+            auth.confirmPasswordReset(oobCode.trim(), newPassword)
+                    .addOnSuccessListener(unused -> listener.onSuccess())
+                    .addOnFailureListener(e -> listener.onError(mapAuthException(e, false)));
+            return;
+        }
+
+        FirebaseUser fbUser = auth.getCurrentUser();
+        if (fbUser != null && !fbUser.isAnonymous()) {
+            fbUser.updatePassword(newPassword)
+                    .addOnSuccessListener(unused -> listener.onSuccess())
+                    .addOnFailureListener(e -> listener.onError(mapAuthException(e, false)));
+            return;
+        }
+
+        listener.onError("Vui lòng nhập mã đặt lại mật khẩu từ email hoặc mở liên kết đặt lại mật khẩu.");
     }
 
     private List<Community> getFallbackCommunities() {
