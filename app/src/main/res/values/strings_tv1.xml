@@ -11,4 +11,75 @@
     <string name="tv1_screen_settings">18 · Cài đặt</string>
     <string name="tv1_screen_security">19 · Bảo mật tài khoản</string>
     <string name="tv1_screen_legal">20 · Nội quy &amp; quyền riêng tư</string>
+
+    <!-- T01: Login (Screen 01) -->
+    <string name="tv1_login_brand">UTE</string>
+    <string name="tv1_login_title">UTE Connect</string>
+    <string name="tv1_login_subtitle">Mạng xã hội học tập sinh viên HCMUTE</string>
+    <string name="tv1_login_email_hint">Email sinh viên (@student.hcmute.edu.vn)</string>
+    <string name="tv1_login_password_hint">Mật khẩu</string>
+    <string name="tv1_login_forgot_password">Quên mật khẩu?</string>
+    <string name="tv1_login_button">Đăng nhập</string>
+    <string name="tv1_login_no_account">Chưa có tài khoản?</string>
+    <string name="tv1_login_register_link">Đăng ký ngay</string>
+
+    <!-- T01: Register (Screen 02) -->
+    <string name="tv1_register_title">Đăng ký tài khoản</string>
+    <string name="tv1_register_subtitle">Sử dụng email sinh viên HCMUTE để tham gia cộng đồng</string>
+    <string name="tv1_register_name_hint">Họ và tên</string>
+    <string name="tv1_register_email_hint">Email sinh viên (@student.hcmute.edu.vn)</string>
+    <string name="tv1_register_password_hint">Mật khẩu (tối thiểu 6 ký tự)</string>
+    <string name="tv1_register_confirm_password_hint">Xác nhận mật khẩu</string>
+    <string name="tv1_register_button">Đăng ký</string>
+    <string name="tv1_register_has_account">Đã có tài khoản?</string>
+    <string name="tv1_register_login_link">Đăng nhập</string>
+
+    <!-- T01: Onboarding (Screen 06) -->
+    <string name="tv1_onboarding_title">Khởi tạo hồ sơ</string>
+    <string name="tv1_onboarding_skip">Bỏ qua</string>
+    <string name="tv1_onboarding_subtitle">Chọn khoa/ngành và cộng đồng bạn quan tâm để cá nhân hóa bảng tin.</string>
+    <string name="tv1_onboarding_faculty_label">Khoa / Ngành học</string>
+    <string name="tv1_onboarding_faculty_hint">Chọn khoa / ngành</string>
+    <string name="tv1_onboarding_communities_label">Cộng đồng đề xuất</string>
+    <string name="tv1_onboarding_selected_count">Đã chọn %1$d/3</string>
+    <string name="tv1_onboarding_join">Chọn</string>
+    <string name="tv1_onboarding_joined">Đã chọn</string>
+    <string name="tv1_onboarding_member_count">%1$d thành viên</string>
+    <string name="tv1_onboarding_finish">Hoàn tất</string>
+
+    <!-- T01: Validation & Common -->
+    <string name="tv1_back_desc">Quay lại</string>
+    <string name="tv1_error_select_faculty">Vui lòng chọn khoa hoặc ngành học.</string>
+
+    <!-- T02: Verify Email (Screen 03) -->
+    <string name="tv1_verify_title">Xác minh email</string>
+    <string name="tv1_verify_subtitle">Mã xác minh đã gửi tới %1$s</string>
+    <string name="tv1_verify_change_email">Đổi email</string>
+    <string name="tv1_verify_otp_instruction">Nhập mã OTP 6 số hoặc bấm liên kết xác minh trong hộp thư.</string>
+    <string name="tv1_verify_demo_otp_hint">Mã OTP demo (Firestore): %1$s</string>
+    <string name="tv1_verify_resend_countdown">Gửi lại sau %1$ds</string>
+    <string name="tv1_verify_resend_now">Gửi lại mã</string>
+    <string name="tv1_verify_button">Xác minh</string>
+    <string name="tv1_verify_check_link_button">Tôi đã bấm liên kết trong email</string>
+    <string name="tv1_verify_error_incomplete_otp">Vui lòng nhập đủ 6 chữ số OTP.</string>
+    <string name="tv1_verify_success">Xác minh email thành công!</string>
+
+    <!-- T02: Forgot Password (Screen 04) -->
+    <string name="tv1_forgot_title">Quên mật khẩu</string>
+    <string name="tv1_forgot_subtitle">Nhập email đã đăng ký để nhận liên kết hoặc mã đặt lại mật khẩu.</string>
+    <string name="tv1_forgot_email_hint">Email sinh viên</string>
+    <string name="tv1_forgot_button">Gửi liên kết đặt lại mật khẩu</string>
+    <string name="tv1_forgot_sent_title">Đã gửi email khôi phục</string>
+    <string name="tv1_forgot_sent_desc">Vui lòng kiểm tra hộp thư (kể cả mục Spam). Bạn có thể mở liên kết trong email hoặc nhập mã xác nhận tại bước tiếp theo.</string>
+    <string name="tv1_forgot_go_reset_button">Nhập mã đặt lại mật khẩu</string>
+
+    <!-- T02: Reset Password (Screen 05) -->
+    <string name="tv1_reset_title">Đặt lại mật khẩu</string>
+    <string name="tv1_reset_subtitle">Tạo mật khẩu mới an toàn cho tài khoản UTE Connect của bạn.</string>
+    <string name="tv1_reset_code_hint">Mã khôi phục (oobCode từ email)</string>
+    <string name="tv1_reset_new_password_hint">Mật khẩu mới (tối thiểu 6 ký tự)</string>
+    <string name="tv1_reset_confirm_password_hint">Xác nhận mật khẩu mới</string>
+    <string name="tv1_reset_strength_label">Độ mạnh mật khẩu: %1$s</string>
+    <string name="tv1_reset_button">Đặt lại mật khẩu</string>
+    <string name="tv1_reset_success">Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.</string>
 </resources>
