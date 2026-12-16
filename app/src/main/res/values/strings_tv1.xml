@@ -82,4 +82,45 @@
     <string name="tv1_reset_strength_label">Độ mạnh mật khẩu: %1$s</string>
     <string name="tv1_reset_button">Đặt lại mật khẩu</string>
     <string name="tv1_reset_success">Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.</string>
+
+    <!-- T03: Edit Profile (Screen 16) -->
+    <string name="tv1_edit_profile_title">Chỉnh sửa hồ sơ</string>
+    <string name="tv1_edit_profile_change_avatar">Đổi ảnh đại diện</string>
+    <string name="tv1_edit_profile_uploading_avatar">Đang tải ảnh lên...</string>
+    <string name="tv1_edit_profile_name_hint">Tên hiển thị</string>
+    <string name="tv1_edit_profile_bio_hint">Giới thiệu bản thân</string>
+    <string name="tv1_edit_profile_faculty_hint">Khoa / Ngành học</string>
+    <string name="tv1_edit_profile_save">Lưu thay đổi</string>
+    <string name="tv1_edit_profile_error_name">Tên hiển thị phải có ít nhất 2 ký tự.</string>
+    <string name="tv1_edit_profile_error_faculty">Vui lòng chọn khoa hoặc ngành học.</string>
+    <string name="tv1_edit_profile_error_wait_upload">Vui lòng đợi tải ảnh đại diện hoàn tất.</string>
+    <string name="tv1_edit_profile_save_success">Cập nhật hồ sơ thành công!</string>
+    <string name="tv1_edit_profile_avatar_uploaded">Đã tải ảnh đại diện lên thành công.</string>
+
+    <!-- T03: Settings (Screen 18) -->
+    <string name="tv1_settings_title">Cài đặt</string>
+    <string name="tv1_settings_section_account">Tài khoản</string>
+    <string name="tv1_settings_security">Tài khoản &amp; bảo mật</string>
+    <string name="tv1_settings_security_desc">Đổi mật khẩu, quản lý phiên đăng nhập</string>
+    <string name="tv1_settings_notifications">Tùy chọn thông báo</string>
+    <string name="tv1_settings_notifications_desc">Bình luận, lượt bình chọn và cộng đồng</string>
+    <string name="tv1_settings_saved_posts">Bài viết đã lưu</string>
+    <string name="tv1_settings_saved_posts_desc">Xem lại các bài viết bạn đã đánh dấu</string>
+    <string name="tv1_settings_section_other">Khác</string>
+    <string name="tv1_settings_legal">Nội quy cộng đồng &amp; quyền riêng tư</string>
+    <string name="tv1_settings_legal_desc">Quy tắc ứng xử và điều khoản sử dụng</string>
+    <string name="tv1_settings_logout">Đăng xuất</string>
+    <string name="tv1_settings_logout_confirm_title">Xác nhận đăng xuất</string>
+    <string name="tv1_settings_logout_confirm_msg">Bạn có chắc muốn đăng xuất khỏi tài khoản UTE Connect trên thiết bị này?</string>
+    <string name="tv1_settings_logout_confirm_action">Đăng xuất</string>
+    <string name="tv1_settings_cancel">Hủy</string>
+
+    <!-- T03: Notification Preferences BottomSheet -->
+    <string name="tv1_notif_prefs_title">Tùy chọn thông báo</string>
+    <string name="tv1_notif_prefs_subtitle">Chọn loại hoạt động bạn muốn nhận thông báo.</string>
+    <string name="tv1_notif_prefs_comments">Bình luận &amp; phản hồi</string>
+    <string name="tv1_notif_prefs_upvotes">Lượt bình chọn (Upvote)</string>
+    <string name="tv1_notif_prefs_communities">Hoạt động cộng đồng</string>
+    <string name="tv1_notif_prefs_save">Lưu tùy chọn</string>
+    <string name="tv1_notif_prefs_saved">Đã lưu tùy chọn thông báo.</string>
 </resources>
