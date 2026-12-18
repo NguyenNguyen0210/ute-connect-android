@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.ute.connect.R;
@@ -66,8 +67,8 @@ public class VerifyEmailFragment extends Fragment {
         };
         setupOtpInputs();
 
-        binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
-        binding.tvChangeEmail.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
+        binding.btnBack.setOnClickListener(v -> handleExitToAuthStart());
+        binding.tvChangeEmail.setOnClickListener(v -> handleExitToAuthStart());
         binding.btnVerify.setOnClickListener(v -> submitOtp());
         binding.btnCheckEmailLink.setOnClickListener(v -> {
             binding.tvError.setVisibility(View.GONE);
@@ -214,11 +215,25 @@ public class VerifyEmailFragment extends Fragment {
 
         viewModel.getEmailVerified().observe(getViewLifecycleOwner(), verified -> {
             if (Boolean.TRUE.equals(verified)) {
+                AuthViewModel.VerificationMethod method = viewModel.getVerifiedMethod().getValue();
+                int msgRes = method == AuthViewModel.VerificationMethod.DEMO_OTP
+                        ? R.string.tv1_verify_success_demo_otp
+                        : R.string.tv1_verify_success_firebase;
                 viewModel.consumeEmailVerified();
-                Toast.makeText(requireContext(), R.string.tv1_verify_success, Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), msgRes, Toast.LENGTH_SHORT).show();
                 NavHostFragment.findNavController(this).navigate(R.id.action_verify_to_onboarding);
             }
         });
+    }
+
+    private void handleExitToAuthStart() {
+        if (!NavHostFragment.findNavController(this).navigateUp()) {
+            SessionManager.signOut();
+            NavOptions navOptions = new NavOptions.Builder()
+                    .setPopUpTo(R.id.nav_graph, true)
+                    .build();
+            NavHostFragment.findNavController(this).navigate(R.id.loginFragment, null, navOptions);
+        }
     }
 
     @Override

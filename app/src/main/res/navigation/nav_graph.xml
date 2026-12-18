@@ -23,6 +23,11 @@
             app:popUpTo="@id/loginFragment"
             app:popUpToInclusive="true" />
         <action
+            android:id="@+id/action_login_to_verify"
+            app:destination="@id/verifyEmailFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+        <action
             android:id="@+id/action_login_to_home"
             app:destination="@id/homeFeedFragment"
             app:popUpTo="@id/loginFragment"
@@ -54,7 +59,7 @@
         <action
             android:id="@+id/action_verify_to_onboarding"
             app:destination="@id/onboardingFragment"
-            app:popUpTo="@id/loginFragment"
+            app:popUpTo="@id/nav_graph"
             app:popUpToInclusive="true" />
     </fragment>
 

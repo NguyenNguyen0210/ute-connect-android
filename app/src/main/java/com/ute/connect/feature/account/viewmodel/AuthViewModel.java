@@ -24,8 +24,14 @@ public class AuthViewModel extends ViewModel {
     private final MutableLiveData<User> registeredUser = new MutableLiveData<>();
     private final MutableLiveData<List<Community>> suggestedCommunities = new MutableLiveData<>();
     private final MutableLiveData<Boolean> onboardingCompleted = new MutableLiveData<>(false);
+    public enum VerificationMethod {
+        DEMO_OTP,
+        FIREBASE_LINK
+    }
+
     private final MutableLiveData<String> otpSentCode = new MutableLiveData<>();
     private final MutableLiveData<Boolean> emailVerified = new MutableLiveData<>(false);
+    private final MutableLiveData<VerificationMethod> verifiedMethod = new MutableLiveData<>();
     private final MutableLiveData<Boolean> resetEmailSent = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> passwordResetDone = new MutableLiveData<>(false);
 
@@ -61,6 +67,10 @@ public class AuthViewModel extends ViewModel {
         return emailVerified;
     }
 
+    public LiveData<VerificationMethod> getVerifiedMethod() {
+        return verifiedMethod;
+    }
+
     public LiveData<Boolean> getResetEmailSent() {
         return resetEmailSent;
     }
@@ -87,6 +97,7 @@ public class AuthViewModel extends ViewModel {
 
     public void consumeEmailVerified() {
         emailVerified.setValue(false);
+        verifiedMethod.setValue(null);
     }
 
     public void consumeResetEmailSent() {
@@ -205,6 +216,7 @@ public class AuthViewModel extends ViewModel {
             @Override
             public void onSuccess() {
                 isLoading.setValue(false);
+                verifiedMethod.setValue(VerificationMethod.DEMO_OTP);
                 emailVerified.setValue(true);
             }
 
@@ -223,6 +235,7 @@ public class AuthViewModel extends ViewModel {
             @Override
             public void onSuccess() {
                 isLoading.setValue(false);
+                verifiedMethod.setValue(VerificationMethod.FIREBASE_LINK);
                 emailVerified.setValue(true);
             }
 

@@ -35,6 +35,10 @@ public final class DemoDataSeeder {
     private DemoDataSeeder() {}
 
     public static void seedIfEmpty() {
+        if (!SessionManager.isLoggedIn()) {
+            Log.i(TAG, "Skipping DemoDataSeeder because no valid session is active.");
+            return;
+        }
         FirebaseService service = FirebaseService.getInstance();
         if (!service.isConfigured() || service.getFirestore() == null) {
             Log.i(TAG, "Skipping DemoDataSeeder because Firebase is not configured yet.");
@@ -77,15 +81,16 @@ public final class DemoDataSeeder {
                 .collection(Constants.SUB_NOTIFICATIONS).document(welcome.getId()), welcome);
 
         String deviceName = Build.MANUFACTURER + " " + Build.MODEL;
+        String sessionId = SessionManager.getDeviceSessionId();
         UserSession session = new UserSession(
-                "session_current",
+                sessionId,
                 deviceName,
                 "Android " + Build.VERSION.RELEASE,
                 Timestamp.now(),
                 true
         );
         batch.set(db.collection(Constants.COL_USERS).document(uid)
-                .collection(Constants.SUB_SESSIONS).document(session.getSessionId()), session);
+                .collection(Constants.SUB_SESSIONS).document(sessionId), session);
 
         batch.commit()
                 .addOnSuccessListener(unused -> Log.i(TAG, "Seeded welcome data for user " + uid))

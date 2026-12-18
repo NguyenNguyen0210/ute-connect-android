@@ -11,7 +11,12 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.ute.connect.R;
+import com.ute.connect.core.firebase.FirebaseService;
+import com.ute.connect.core.session.SessionManager;
+import com.ute.connect.core.utils.Constants;
 import com.ute.connect.databinding.FragmentLoginBinding;
 import com.ute.connect.feature.account.viewmodel.AuthViewModel;
 
@@ -92,10 +97,22 @@ public class LoginFragment extends Fragment {
                 return;
             }
             viewModel.consumeLoggedInUser();
-            if (user.isOnboardingCompleted()) {
-                NavHostFragment.findNavController(this).navigate(R.id.action_login_to_home);
-            } else {
+            FirebaseAuth auth = FirebaseService.getInstance().getAuth();
+            FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
+            boolean firebaseVerified = fbUser != null && fbUser.isEmailVerified();
+            boolean verificationCompleted = user.hasCompletedVerification(firebaseVerified);
+            SessionManager.StartDestination dest = SessionManager.resolveStartDestination(
+                    true, verificationCompleted, user.isOnboardingCompleted());
+            if (dest == SessionManager.StartDestination.VERIFY_EMAIL) {
+                Bundle args = new Bundle();
+                String mail = user.getEmail() != null && !user.getEmail().isEmpty()
+                        ? user.getEmail() : SessionManager.getCurrentEmail();
+                args.putString(Constants.ARG_EMAIL, mail);
+                NavHostFragment.findNavController(this).navigate(R.id.action_login_to_verify, args);
+            } else if (dest == SessionManager.StartDestination.ONBOARDING) {
                 NavHostFragment.findNavController(this).navigate(R.id.action_login_to_onboarding);
+            } else {
+                NavHostFragment.findNavController(this).navigate(R.id.action_login_to_home);
             }
         });
     }

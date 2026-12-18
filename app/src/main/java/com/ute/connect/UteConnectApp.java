@@ -11,6 +11,7 @@ public class UteConnectApp extends Application {
     public void onCreate() {
         super.onCreate();
         FirebaseService.init(this);
+        SessionManager.init(this);
         SessionManager.ensureDevSessionReady(DemoDataSeeder::seedIfEmpty);
     }
 }

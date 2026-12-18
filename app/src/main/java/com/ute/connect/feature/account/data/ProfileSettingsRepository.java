@@ -67,8 +67,18 @@ public class ProfileSettingsRepository {
         void onError(@NonNull String message);
     }
 
+    public static class SessionsPayload {
+        public final List<UserSession> sessions;
+        public final boolean fromFirestore;
+
+        public SessionsPayload(@NonNull List<UserSession> sessions, boolean fromFirestore) {
+            this.sessions = sessions;
+            this.fromFirestore = fromFirestore;
+        }
+    }
+
     public interface OnSessionsLoadedListener {
-        void onSuccess(@NonNull List<UserSession> sessions);
+        void onSuccess(@NonNull SessionsPayload payload);
         void onError(@NonNull String message);
     }
 
@@ -81,19 +91,34 @@ public class ProfileSettingsRepository {
         }
 
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onError("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+            return;
+        }
         db.collection(Constants.COL_USERS).document(uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     User user = snapshot.exists() ? snapshot.toObject(User.class) : null;
                     if (user == null) {
-                        user = SessionManager.getFallbackDemoUser();
-                        user.setUid(uid);
+                        if (SessionManager.DEV_BYPASS_AUTH) {
+                            user = SessionManager.getFallbackDemoUser();
+                            user.setUid(uid);
+                        } else {
+                            user = new User(uid, SessionManager.getCurrentDisplayName(),
+                                    SessionManager.getCurrentEmail());
+                        }
                     } else if (user.getUid() == null || user.getUid().isEmpty()) {
                         user.setUid(uid);
                     }
                     listener.onSuccess(user);
                 })
-                .addOnFailureListener(e -> listener.onSuccess(SessionManager.getFallbackDemoUser()));
+                .addOnFailureListener(e -> {
+                    if (SessionManager.DEV_BYPASS_AUTH) {
+                        listener.onSuccess(SessionManager.getFallbackDemoUser());
+                    } else {
+                        listener.onError("Không thể tải thông tin tài khoản: " + e.getMessage());
+                    }
+                });
     }
 
     public void updateProfile(@NonNull String displayName,
@@ -111,6 +136,10 @@ public class ProfileSettingsRepository {
 
         String trimmedName = displayName.trim();
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onError("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+            return;
+        }
 
         if (auth != null) {
             FirebaseUser fbUser = auth.getCurrentUser();
@@ -149,6 +178,10 @@ public class ProfileSettingsRepository {
         }
 
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onSuccess(cached);
+            return;
+        }
         db.collection(Constants.COL_USERS).document(uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
@@ -182,6 +215,10 @@ public class ProfileSettingsRepository {
         }
 
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onError("Đã lưu cục bộ nhưng chưa đồng bộ do chưa đăng nhập.");
+            return;
+        }
         Map<String, Object> prefMap = new HashMap<>();
         prefMap.put(KEY_COMMENTS, prefs.notifyComments);
         prefMap.put(KEY_UPVOTES, prefs.notifyUpvotes);
@@ -232,11 +269,16 @@ public class ProfileSettingsRepository {
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
         if (!service.isConfigured() || db == null) {
-            listener.onSuccess(getFallbackSessions());
+            listener.onSuccess(new SessionsPayload(getFallbackSessions(), false));
             return;
         }
 
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onError("Phiên đăng nhập không hợp lệ.");
+            return;
+        }
+        String currentDeviceId = SessionManager.getDeviceSessionId();
         db.collection(Constants.COL_USERS).document(uid)
                 .collection(Constants.SUB_SESSIONS)
                 .orderBy("lastActiveAt", Query.Direction.DESCENDING)
@@ -250,16 +292,19 @@ public class ProfileSettingsRepository {
                                 if (s.getSessionId() == null || s.getSessionId().isEmpty()) {
                                     s.setSessionId(doc.getId());
                                 }
+                                s.setCurrent(currentDeviceId.equals(s.getSessionId()));
                                 result.add(s);
                             }
                         }
                     }
                     if (result.isEmpty()) {
-                        result = getFallbackSessions();
+                        listener.onSuccess(new SessionsPayload(getFallbackSessions(), false));
+                    } else {
+                        listener.onSuccess(new SessionsPayload(result, true));
                     }
-                    listener.onSuccess(result);
                 })
-                .addOnFailureListener(e -> listener.onSuccess(getFallbackSessions()));
+                .addOnFailureListener(e ->
+                        listener.onSuccess(new SessionsPayload(getFallbackSessions(), false)));
     }
 
     public void revokeSession(@NonNull String sessionId, @NonNull OnActionListener listener) {
@@ -271,6 +316,10 @@ public class ProfileSettingsRepository {
         }
 
         String uid = SessionManager.getCurrentUid();
+        if (uid.isEmpty()) {
+            listener.onError("Phiên đăng nhập không hợp lệ.");
+            return;
+        }
         db.collection(Constants.COL_USERS).document(uid)
                 .collection(Constants.SUB_SESSIONS).document(sessionId)
                 .delete()
@@ -282,7 +331,7 @@ public class ProfileSettingsRepository {
     private List<UserSession> getFallbackSessions() {
         String deviceName = Build.MANUFACTURER + " " + Build.MODEL;
         return Collections.singletonList(new UserSession(
-                "session_current",
+                SessionManager.getDeviceSessionId(),
                 deviceName,
                 "Android " + Build.VERSION.RELEASE,
                 Timestamp.now(),
