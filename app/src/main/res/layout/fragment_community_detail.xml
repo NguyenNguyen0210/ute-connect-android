@@ -125,6 +125,7 @@
                             android:id="@+id/tvBannerStats"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
                             android:layout_weight="1"
                             android:textColor="@color/ute_text_secondary"
                             android:textSize="13sp"
@@ -133,12 +134,18 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnBannerJoin"
                             style="@style/Widget.UTEConnect.PrimaryButton"
-                            android:layout_width="100dp"
-                            android:layout_height="36dp"
-                            android:minHeight="36dp"
-                            android:paddingHorizontal="8dp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="2"
+                            android:minWidth="104dp"
+                            android:minHeight="40dp"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="8dp"
                             android:text="@string/action_join"
-                            app:cornerRadius="18dp" />
+                            android:textSize="13sp"
+                            app:cornerRadius="20dp" />
                     </LinearLayout>
 
                 </LinearLayout>

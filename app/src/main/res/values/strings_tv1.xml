@@ -63,6 +63,8 @@
     <string name="tv1_verify_check_link_button">Tôi đã bấm liên kết trong email</string>
     <string name="tv1_verify_error_incomplete_otp">Vui lòng nhập đủ 6 chữ số OTP.</string>
     <string name="tv1_verify_success">Xác minh email thành công!</string>
+    <string name="tv1_verify_success_demo_otp">Đã xác minh bằng OTP demo (chưa xác thực liên kết email thật).</string>
+    <string name="tv1_verify_success_firebase">Xác minh email qua Firebase thành công!</string>
 
     <!-- T02: Forgot Password (Screen 04) -->
     <string name="tv1_forgot_title">Quên mật khẩu</string>
@@ -128,6 +130,8 @@
     <string name="tv1_security_title">Bảo mật tài khoản</string>
     <string name="tv1_security_email_section">Trạng thái xác minh email</string>
     <string name="tv1_security_email_verified">Đã xác minh</string>
+    <string name="tv1_security_email_verified_firebase">Đã xác minh (Firebase)</string>
+    <string name="tv1_security_email_verified_demo">Đã xác minh (OTP demo)</string>
     <string name="tv1_security_email_unverified">Chưa xác minh</string>
     <string name="tv1_security_actions_section">Tùy chọn bảo mật</string>
     <string name="tv1_security_change_password">Đổi mật khẩu</string>
@@ -142,7 +146,9 @@
     <string name="tv1_security_change_pw_button">Cập nhật mật khẩu</string>
     <string name="tv1_security_change_pw_success">Đổi mật khẩu thành công!</string>
     <string name="tv1_security_sessions_title">Phiên đăng nhập hiện tại</string>
-    <string name="tv1_security_sessions_subtitle">Danh sách thiết bị đã đăng nhập vào tài khoản UTE Connect của bạn.</string>
+    <string name="tv1_security_sessions_subtitle">Danh sách thiết bị đã ghi nhận trên tài khoản. Xóa phiên khác chỉ xóa bản ghi thiết bị trên Firestore.</string>
+    <string name="tv1_security_sessions_source_firestore">Nguồn: Bản ghi phiên thiết bị trên Firestore</string>
+    <string name="tv1_security_sessions_source_local">Nguồn: Dữ liệu dự phòng trên thiết bị này</string>
     <string name="tv1_security_session_this_device">Thiết bị này</string>
     <string name="tv1_security_session_revoke">Đăng xuất</string>
     <string name="tv1_security_session_empty">Không có phiên đăng nhập nào.</string>

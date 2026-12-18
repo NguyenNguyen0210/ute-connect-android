@@ -192,6 +192,10 @@ public class SecurityFragment extends Fragment {
         if (sessionsBinding == null || sessionAdapter == null) {
             return;
         }
+        boolean fromFirestore = Boolean.TRUE.equals(viewModel.getSessionsFromFirestore().getValue());
+        sessionsBinding.tvSessionsSource.setText(fromFirestore
+                ? R.string.tv1_security_sessions_source_firestore
+                : R.string.tv1_security_sessions_source_local);
         sessionAdapter.submitList(list);
         boolean empty = list.isEmpty();
         sessionsBinding.rvSessions.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -208,14 +212,18 @@ public class SecurityFragment extends Fragment {
             }
             FirebaseAuth auth = FirebaseService.getInstance().getAuth();
             FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
-            boolean verified = user.isEmailVerified()
-                    || (fbUser != null && fbUser.isEmailVerified());
-
-            binding.tvEmailStatus.setText(verified
-                    ? R.string.tv1_security_email_verified
-                    : R.string.tv1_security_email_unverified);
-            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(),
-                    verified ? R.color.ute_success : R.color.ute_warning));
+            if (fbUser != null && !fbUser.isAnonymous()) {
+                fbUser.reload().addOnCompleteListener(task -> {
+                    if (binding == null || !isAdded()) {
+                        return;
+                    }
+                    FirebaseUser refreshed = auth.getCurrentUser();
+                    boolean fbVerified = refreshed != null && refreshed.isEmailVerified();
+                    bindEmailVerificationBadge(fbVerified || user.isEmailVerified(), user.isDemoOtpVerified());
+                });
+            } else {
+                bindEmailVerificationBadge(user.isEmailVerified(), user.isDemoOtpVerified());
+            }
         });
 
         viewModel.getSessions().observe(getViewLifecycleOwner(), list -> {
@@ -285,6 +293,22 @@ public class SecurityFragment extends Fragment {
                         .navigate(R.id.loginFragment, null, navOptions);
             }
         });
+    }
+
+    private void bindEmailVerificationBadge(boolean firebaseVerified, boolean demoOtpVerified) {
+        if (binding == null) {
+            return;
+        }
+        if (firebaseVerified) {
+            binding.tvEmailStatus.setText(R.string.tv1_security_email_verified_firebase);
+            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_success));
+        } else if (demoOtpVerified) {
+            binding.tvEmailStatus.setText(R.string.tv1_security_email_verified_demo);
+            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_primary));
+        } else {
+            binding.tvEmailStatus.setText(R.string.tv1_security_email_unverified);
+            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_warning));
+        }
     }
 
     @Override
