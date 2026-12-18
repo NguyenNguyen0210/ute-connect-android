@@ -13,7 +13,7 @@
 ## 1. Tính năng chính (20 màn hình)
 
 - **Xác thực & Khởi tạo (`01`–`06`)**: Đăng nhập, Đăng ký tài khoản sinh viên, Xác minh email (OTP 6 ô + đếm ngược 60s), Quên mật khẩu, Đặt lại mật khẩu kèm đo độ mạnh, Cá nhân hóa bảng tin theo khoa/ngành & cộng đồng.
-- **Bảng tin, Bài viết & Thẻ (`07`, `08`, `11`, `12`, `13`)**: Bảng tin 3 chế độ lọc (*Dành cho bạn*, *Đang theo dõi*, *Mới nhất*), Chi tiết bài viết (upvote/downvote Transaction, bình luận & trả lời), Trang thẻ môn học xác thực (`#IT002`), Tạo/sửa bài viết (tối đa 5 thẻ + đính kèm ảnh), Tìm kiếm đa bộ lọc kèm lịch sử cục bộ.
+- **Bảng tin, Bài viết & Thẻ (`07`, `08`, `11`, `12`, `13`)**: Bảng tin 3 chế độ lọc (*Dành cho bạn*, *Đang theo dõi*, *Mới nhất*), Chi tiết bài viết (upvote/downvote Transaction, bình luận & trả lời, chia sẻ qua Android Share Sheet và báo cáo vi phạm lưu Firestore `reports`), Trang thẻ môn học xác thực (`#IT002`), Tạo/sửa bài viết (tối đa 5 thẻ + đính kèm ảnh), Tìm kiếm đa bộ lọc kèm lịch sử cục bộ.
 - **Cộng đồng & Thông báo (`09`, `10`, `14`)**: Khám phá & tham gia cộng đồng theo khoa/sở thích, Chi tiết cộng đồng 3 tab (*Bài viết / Giới thiệu / Thành viên*), Trung tâm thông báo (*Tất cả / Chưa đọc / Đọc tất cả*).
 - **Hồ sơ, Cài đặt & Bảo mật (`15`–`20`)**: Trang cá nhân (tab *Bài viết / Bình luận*), Chỉnh sửa hồ sơ & ảnh đại diện, Bài viết đã lưu, Cài đặt ứng dụng, Bảo mật tài khoản (đổi mật khẩu & quản lý phiên thiết bị), Nội quy cộng đồng & quyền riêng tư.
 
@@ -77,7 +77,7 @@ Dự án áp dụng mô hình **Zero-Coupling Vertical Slice**: mỗi thành vi�
 | `T07` | `11` Trang thẻ (`#IT002`) · `13` Tìm kiếm (+ lịch sử gần đây) | **TV2** | `feat/T07-tag-search` |
 | `T08` | `15` Hồ sơ cá nhân (Bài viết / Bình luận) · `17` Bài đã lưu | **TV2** | `feat/T08-profile-saved` |
 | `T09` | `14` Thông báo (Tất cả / Chưa đọc / Đọc tất cả) | **TV2** | `feat/T09-notifications` |
-| `T11` | Tắt `DEV_BYPASS_AUTH`, kiểm thử End-to-End 20 màn, hoàn thiện & bảo vệ | **TV1 + TV2** | `chore/T11-integration-qa` |
+| `T11` | Tắt `DEV_BYPASS_AUTH`, kiểm thử End-to-End 20 màn, hoàn thiện & bảo vệ | **TV1 + TV2** | `fix/T11-pre-defense-fixes` |
 
 ---
 
@@ -92,9 +92,9 @@ Dự án áp dụng mô hình **Zero-Coupling Vertical Slice**: mỗi thành vi�
 2. **Mở project bằng Android Studio & thêm cấu hình upload ảnh vào `local.properties`**:
    - Mở thư mục `ute-connect-android` trong Android Studio (IDE sẽ tự tạo `local.properties` chứa `sdk.dir`).
    - Dán 2 dòng `R2_UPLOAD_ENDPOINT` và `R2_UPLOAD_API_KEY` (xem mẫu [local.properties.example](./local.properties.example), lấy giá trị thật từ TV1) vào cuối file `local.properties`.
-3. **Sync Gradle & Run** trên Android Emulator (`API 26+`):
-   - Trong giai đoạn phát triển song song (`T01`–`T10`), cờ `SessionManager.DEV_BYPASS_AUTH = true` giúp app mở thẳng vào **`07 · Trang chủ`** kèm dữ liệu mẫu HCMUTE trên Firestore để cả 2 thành viên phát triển và kiểm thử độc lập.
-   - Đến giai đoạn tích hợp cuối (`T11`), đổi `DEV_BYPASS_AUTH = false` để kích hoạt đầy đủ luồng đăng nhập thật từ màn `01`.
+3. **Sync Gradle, kiểm thử & Run** trên Android Emulator (`API 26+`):
+   - `SessionManager.DEV_BYPASS_AUTH` hiện được đặt mặc định là `false` để chạy đầy đủ luồng đăng nhập, xác minh, onboarding và phân quyền thật từ màn `01` (chỉ bật `true` tạm thời khi cần dev giao diện độc lập).
+   - Chạy build và unit test bằng Gradle Wrapper: `.\gradlew.bat :app:assembleDebug` và `.\gradlew.bat :app:testDebugUnitTest`.
 
 ---
 
