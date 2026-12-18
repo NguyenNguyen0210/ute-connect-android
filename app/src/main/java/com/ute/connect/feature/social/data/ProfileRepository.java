@@ -15,7 +15,9 @@ import com.ute.connect.core.utils.Constants;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ProfileRepository {
     private final FirebaseFirestore db;
@@ -42,7 +44,9 @@ public class ProfileRepository {
     // Lấy thông tin hồ sơ người dùng hiện tại từ users/{uid}
     public void getUserProfile(String uid, OnUserLoadedListener listener) {
         if (uid == null || uid.trim().isEmpty()) {
-            if (listener != null) listener.onSuccess(buildFallbackUser(Constants.DEMO_UID));
+            if (listener != null) {
+                listener.onError(new IllegalStateException("Chưa đăng nhập."));
+            }
             return;
         }
         db.collection(Constants.COL_USERS).document(uid)
@@ -58,7 +62,7 @@ public class ProfileRepository {
                             return;
                         }
                     }
-                    if (listener != null) listener.onSuccess(buildFallbackUser(uid));
+                    if (listener != null) listener.onSuccess(buildEmptyUser(uid));
                 })
                 .addOnFailureListener(e -> {
                     if (listener != null) listener.onError(e);
@@ -106,7 +110,7 @@ public class ProfileRepository {
                 });
     }
 
-    // Lấy danh sách bình luận của user qua collectionGroup("comments") + fallback an toàn
+    // Lấy danh sách bình luận của user qua collectionGroup("comments") + lọc bình luận mồ côi khi bài viết đã xóa
     public void getUserComments(String uid, OnCommentsLoadedListener listener) {
         if (uid == null || uid.trim().isEmpty()) {
             if (listener != null) listener.onSuccess(new ArrayList<>());
@@ -119,7 +123,7 @@ public class ProfileRepository {
                 .get()
                 .addOnSuccessListener(snaps -> {
                     List<Comment> comments = parseComments(snaps != null ? snaps.getDocuments() : null, null);
-                    if (listener != null) listener.onSuccess(comments);
+                    filterExistingParentPosts(comments, listener);
                 })
                 .addOnFailureListener(e -> {
                     // Fallback nếu thiếu collectionGroup index (authorId + createdAt)
@@ -129,11 +133,55 @@ public class ProfileRepository {
                                 List<Comment> filtered = parseComments(
                                         allSnaps != null ? allSnaps.getDocuments() : null, uid);
                                 Collections.sort(filtered, commentNewestFirst());
-                                if (listener != null) listener.onSuccess(filtered);
+                                filterExistingParentPosts(filtered, listener);
                             })
                             .addOnFailureListener(err -> {
                                 if (listener != null) listener.onError(err);
                             });
+                });
+    }
+
+    private void filterExistingParentPosts(List<Comment> comments, OnCommentsLoadedListener listener) {
+        if (comments == null || comments.isEmpty()) {
+            if (listener != null) listener.onSuccess(new ArrayList<>());
+            return;
+        }
+        Set<String> postIds = new HashSet<>();
+        for (Comment c : comments) {
+            if (c.getPostId() != null && !c.getPostId().trim().isEmpty()) {
+                postIds.add(c.getPostId().trim());
+            }
+        }
+        if (postIds.isEmpty()) {
+            if (listener != null) listener.onSuccess(new ArrayList<>());
+            return;
+        }
+
+        List<Task<DocumentSnapshot>> postTasks = new ArrayList<>();
+        for (String postId : postIds) {
+            postTasks.add(db.collection(Constants.COL_POSTS).document(postId).get());
+        }
+        Tasks.whenAllComplete(postTasks)
+                .addOnSuccessListener(tasks -> {
+                    Set<String> existingPostIds = new HashSet<>();
+                    for (Task<?> task : tasks) {
+                        if (task.isSuccessful() && task.getResult() instanceof DocumentSnapshot) {
+                            DocumentSnapshot snap = (DocumentSnapshot) task.getResult();
+                            if (snap.exists()) {
+                                existingPostIds.add(snap.getId());
+                            }
+                        }
+                    }
+                    List<Comment> validComments = new ArrayList<>();
+                    for (Comment c : comments) {
+                        if (c.getPostId() != null && existingPostIds.contains(c.getPostId().trim())) {
+                            validComments.add(c);
+                        }
+                    }
+                    if (listener != null) listener.onSuccess(validComments);
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
                 });
     }
 
@@ -220,11 +268,11 @@ public class ProfileRepository {
                 });
     }
 
-    private User buildFallbackUser(String uid) {
-        User fallback = new User(uid, SessionManager.getCurrentDisplayName(), SessionManager.getCurrentEmail());
-        fallback.setFaculty(Constants.DEMO_FACULTY);
-        fallback.setBio(Constants.DEMO_BIO);
-        return fallback;
+    private User buildEmptyUser(String uid) {
+        User empty = new User(uid, SessionManager.getCurrentDisplayName(), SessionManager.getCurrentEmail());
+        empty.setFaculty("");
+        empty.setBio("");
+        return empty;
     }
 
     private Comparator<Comment> commentNewestFirst() {

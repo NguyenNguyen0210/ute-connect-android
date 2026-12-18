@@ -39,7 +39,7 @@ public class TagDetailViewModel extends ViewModel {
     private final Set<String> pendingVotes = new HashSet<>();
     private final Set<String> pendingSaves = new HashSet<>();
 
-    private String currentTagSlug = "it002";
+    private String currentTagSlug = "";
     private PostTypeFilter currentFilter = PostTypeFilter.ALL;
 
     public TagDetailViewModel() {
@@ -60,9 +60,13 @@ public class TagDetailViewModel extends ViewModel {
     }
 
     public void loadTagAndPosts(String tagSlug) {
-        if (tagSlug != null && !tagSlug.trim().isEmpty()) {
-            this.currentTagSlug = tagSlug.trim();
+        if (tagSlug == null || tagSlug.trim().isEmpty()) {
+            this.currentTagSlug = "";
+            postsLiveData.setValue(new ArrayList<>());
+            isLoadingLiveData.setValue(false);
+            return;
         }
+        this.currentTagSlug = tagSlug.trim();
         isLoadingLiveData.setValue(true);
 
         tagRepository.getTagBySlug(currentTagSlug, new TagRepository.OnTagLoadedListener() {

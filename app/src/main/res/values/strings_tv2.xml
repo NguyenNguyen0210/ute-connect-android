@@ -131,4 +131,11 @@
     <string name="filter_unread">Chưa đọc</string>
     <string name="empty_notifications">Chưa có thông báo nào.</string>
     <string name="empty_unread_notifications">Bạn đã đọc tất cả thông báo.</string>
+    <string name="default_student_name">Sinh viên UTE</string>
+    <string name="hint_select_community">Chọn cộng đồng</string>
+    <string name="msg_loading_communities">Đang tải danh sách cộng đồng…</string>
+    <string name="msg_validation_community_empty">Vui lòng chọn cộng đồng trước khi đăng bài.</string>
+    <string name="error_post_not_found">Bài viết không tồn tại hoặc đã bị xóa.</string>
+    <string name="error_community_not_found">Không tìm thấy cộng đồng phù hợp.</string>
+    <string name="error_tag_not_found">Không tìm thấy thẻ phù hợp.</string>
 </resources>

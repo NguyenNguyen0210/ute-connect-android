@@ -40,7 +40,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
     private PostDetailViewModel viewModel;
     private CommentAdapter commentAdapter;
 
-    private String postId = "post_seed_01";
+    private String postId = "";
     private String selectedParentCommentId = null;
     private boolean isReporting = false;
 
@@ -58,7 +58,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         if (getArguments() != null) {
             String argId = getArguments().getString("postId");
             if (argId != null && !argId.trim().isEmpty()) {
-                postId = argId;
+                postId = argId.trim();
             }
         }
 
@@ -75,7 +75,13 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         binding.postCard.btnOptions.setEnabled(false);
 
         // Swipe refresh
-        binding.swipeRefreshLayout.setOnRefreshListener(() -> viewModel.loadPostAndComments(postId));
+        binding.swipeRefreshLayout.setOnRefreshListener(() -> {
+            if (!postId.isEmpty()) {
+                viewModel.loadPostAndComments(postId);
+            } else {
+                binding.swipeRefreshLayout.setRefreshing(false);
+            }
+        });
 
         // Reply banner cancel
         binding.btnCancelReply.setOnClickListener(v -> clearReplyTarget());
@@ -138,6 +144,19 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         viewModel.getReportSubmitted().observe(getViewLifecycleOwner(), submitted -> {
             if (Boolean.TRUE.equals(submitted)) {
                 viewModel.consumeReportSubmitted();
+            }
+        });
+
+        viewModel.getPostNotFound().observe(getViewLifecycleOwner(), notFound -> {
+            if (binding == null) return;
+            boolean missing = Boolean.TRUE.equals(notFound);
+            binding.tvPostNotFound.setVisibility(missing ? View.VISIBLE : View.GONE);
+            binding.postCard.getRoot().setVisibility(missing ? View.GONE : View.VISIBLE);
+            binding.tvCommentsTitle.setVisibility(missing ? View.GONE : View.VISIBLE);
+            binding.layoutBottomInput.setVisibility(missing ? View.GONE : View.VISIBLE);
+            if (missing) {
+                binding.recyclerViewComments.setVisibility(View.GONE);
+                binding.tvEmptyComments.setVisibility(View.GONE);
             }
         });
     }
@@ -233,6 +252,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
     }
 
     private void handleSendComment() {
+        if (postId.isEmpty()) return;
         String content = binding.etCommentInput.getText() != null ? binding.etCommentInput.getText().toString().trim() : "";
         if (content.isEmpty()) {
             Toast.makeText(requireContext(), "Vui lòng nhập nội dung bình luận", Toast.LENGTH_SHORT).show();

@@ -86,7 +86,11 @@ public class ProfileSettingsRepository {
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
         if (!service.isConfigured() || db == null) {
-            listener.onSuccess(SessionManager.getFallbackDemoUser());
+            if (SessionManager.DEV_BYPASS_AUTH) {
+                listener.onSuccess(SessionManager.getFallbackDemoUser());
+            } else {
+                listener.onError("Firebase chưa được cấu hình.");
+            }
             return;
         }
 
@@ -168,7 +172,8 @@ public class ProfileSettingsRepository {
     public void loadNotificationPrefs(@NonNull Context context,
                                       @NonNull OnPrefsLoadedListener listener) {
         Context appContext = context.getApplicationContext();
-        NotificationPrefs cached = readCachedPrefs(appContext);
+        String uid = SessionManager.getCurrentUid();
+        NotificationPrefs cached = readCachedPrefs(appContext, uid);
 
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
@@ -177,7 +182,6 @@ public class ProfileSettingsRepository {
             return;
         }
 
-        String uid = SessionManager.getCurrentUid();
         if (uid.isEmpty()) {
             listener.onSuccess(cached);
             return;
@@ -192,7 +196,7 @@ public class ProfileSettingsRepository {
                         boolean upvotes = getBool(raw, KEY_UPVOTES, cached.notifyUpvotes);
                         boolean communities = getBool(raw, KEY_COMMUNITIES, cached.notifyCommunities);
                         NotificationPrefs synced = new NotificationPrefs(comments, upvotes, communities);
-                        writeCachedPrefs(appContext, synced);
+                        writeCachedPrefs(appContext, uid, synced);
                         listener.onSuccess(synced);
                     } else {
                         listener.onSuccess(cached);
@@ -205,16 +209,16 @@ public class ProfileSettingsRepository {
                                       @NonNull NotificationPrefs prefs,
                                       @NonNull OnActionListener listener) {
         Context appContext = context.getApplicationContext();
-        writeCachedPrefs(appContext, prefs);
+        String uid = SessionManager.getCurrentUid();
+        writeCachedPrefs(appContext, uid, prefs);
 
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
         if (!service.isConfigured() || db == null) {
-            listener.onSuccess();
+            listener.onError("Đã lưu cục bộ nhưng chưa cấu hình Firebase.");
             return;
         }
 
-        String uid = SessionManager.getCurrentUid();
         if (uid.isEmpty()) {
             listener.onError("Đã lưu cục bộ nhưng chưa đồng bộ do chưa đăng nhập.");
             return;
@@ -269,7 +273,11 @@ public class ProfileSettingsRepository {
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
         if (!service.isConfigured() || db == null) {
-            listener.onSuccess(new SessionsPayload(getFallbackSessions(), false));
+            if (SessionManager.DEV_BYPASS_AUTH) {
+                listener.onSuccess(new SessionsPayload(getFallbackSessions(), false));
+            } else {
+                listener.onError("Firebase chưa được cấu hình.");
+            }
             return;
         }
 
@@ -304,14 +312,14 @@ public class ProfileSettingsRepository {
                     }
                 })
                 .addOnFailureListener(e ->
-                        listener.onSuccess(new SessionsPayload(getFallbackSessions(), false)));
+                        listener.onError("Không thể tải danh sách phiên đăng nhập: " + e.getMessage()));
     }
 
     public void revokeSession(@NonNull String sessionId, @NonNull OnActionListener listener) {
         FirebaseService service = FirebaseService.getInstance();
         FirebaseFirestore db = service.getFirestore();
         if (!service.isConfigured() || db == null) {
-            listener.onSuccess();
+            listener.onError("Firebase chưa được cấu hình.");
             return;
         }
 
@@ -355,21 +363,29 @@ public class ProfileSettingsRepository {
         return e.getMessage() != null ? e.getMessage() : "Đã xảy ra lỗi. Vui lòng thử lại.";
     }
 
-    private NotificationPrefs readCachedPrefs(Context appContext) {
+    private NotificationPrefs readCachedPrefs(Context appContext, String uid) {
+        if (uid == null || uid.trim().isEmpty()) {
+            return new NotificationPrefs(true, true, true);
+        }
+        String prefix = uid.trim() + "_";
         SharedPreferences sp = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         return new NotificationPrefs(
-                sp.getBoolean(KEY_COMMENTS, true),
-                sp.getBoolean(KEY_UPVOTES, true),
-                sp.getBoolean(KEY_COMMUNITIES, true)
+                sp.getBoolean(prefix + KEY_COMMENTS, true),
+                sp.getBoolean(prefix + KEY_UPVOTES, true),
+                sp.getBoolean(prefix + KEY_COMMUNITIES, true)
         );
     }
 
-    private void writeCachedPrefs(Context appContext, NotificationPrefs prefs) {
+    private void writeCachedPrefs(Context appContext, String uid, NotificationPrefs prefs) {
+        if (uid == null || uid.trim().isEmpty()) {
+            return;
+        }
+        String prefix = uid.trim() + "_";
         appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
-                .putBoolean(KEY_COMMENTS, prefs.notifyComments)
-                .putBoolean(KEY_UPVOTES, prefs.notifyUpvotes)
-                .putBoolean(KEY_COMMUNITIES, prefs.notifyCommunities)
+                .putBoolean(prefix + KEY_COMMENTS, prefs.notifyComments)
+                .putBoolean(prefix + KEY_UPVOTES, prefs.notifyUpvotes)
+                .putBoolean(prefix + KEY_COMMUNITIES, prefs.notifyCommunities)
                 .apply();
     }
 

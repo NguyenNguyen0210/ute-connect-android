@@ -15,6 +15,7 @@ import com.ute.connect.core.model.Tag;
 import com.ute.connect.core.model.User;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
+import com.ute.connect.feature.social.feed.PostFeedHelper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,6 +31,12 @@ public class PostRepository {
     public PostRepository() {
         db = FirebaseService.getInstance().getFirestore();
         notificationRepository = new NotificationRepository();
+    }
+
+    public static class PostNotFoundException extends Exception {
+        public PostNotFoundException(String message) {
+            super(message);
+        }
     }
 
     public interface OnPostLoadedListener {
@@ -113,18 +120,36 @@ public class PostRepository {
                 .addOnFailureListener(listener::onError);
     }
 
-    // Lấy bài viết "Dành cho bạn" (Top upvote + phổ biến)
-    public void getForYouPosts(OnPostLoadedListener listener) {
+    // Lấy bài viết "Dành cho bạn": ưu tiên cộng đồng đã tham gia, sau đó xếp theo độ phổ biến
+    public void getForYouPosts(String uid, OnPostLoadedListener listener) {
         db.collection(Constants.COL_POSTS)
                 .orderBy("upvoteCount", Query.Direction.DESCENDING)
-                .limit(20)
+                .limit(50)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    List<Post> posts = new ArrayList<>();
-                    if (!queryDocumentSnapshots.isEmpty()) {
-                        posts = queryDocumentSnapshots.toObjects(Post.class);
+                    List<Post> candidates = new ArrayList<>();
+                    if (queryDocumentSnapshots != null && !queryDocumentSnapshots.isEmpty()) {
+                        candidates = queryDocumentSnapshots.toObjects(Post.class);
                     }
-                    listener.onSuccess(posts);
+                    if (uid == null || uid.trim().isEmpty()) {
+                        listener.onSuccess(PostFeedHelper.rankForYouPosts(candidates, null, 30));
+                        return;
+                    }
+                    final List<Post> finalCandidates = candidates;
+                    db.collection(Constants.COL_USERS).document(uid.trim())
+                            .get()
+                            .addOnSuccessListener(userSnap -> {
+                                Set<String> joinedSet = new HashSet<>();
+                                if (userSnap != null && userSnap.exists()) {
+                                    User user = userSnap.toObject(User.class);
+                                    if (user != null && user.getJoinedCommunities() != null) {
+                                        joinedSet.addAll(user.getJoinedCommunities());
+                                    }
+                                }
+                                listener.onSuccess(PostFeedHelper.rankForYouPosts(finalCandidates, joinedSet, 30));
+                            })
+                            .addOnFailureListener(e ->
+                                    listener.onSuccess(PostFeedHelper.rankForYouPosts(finalCandidates, null, 30)));
                 })
                 .addOnFailureListener(listener::onError);
     }
@@ -189,8 +214,8 @@ public class PostRepository {
 
     // Lấy danh sách bài viết thuộc 1 cộng đồng cụ thể
     public void getPostsByCommunity(String communitySlug, OnPostLoadedListener listener) {
-        if (communitySlug == null || communitySlug.isEmpty()) {
-            getLatestPosts(listener);
+        if (communitySlug == null || communitySlug.trim().isEmpty()) {
+            listener.onSuccess(new ArrayList<>());
             return;
         }
         db.collection(Constants.COL_POSTS)
@@ -235,7 +260,7 @@ public class PostRepository {
                         Post post = documentSnapshot.toObject(Post.class);
                         listener.onSuccess(post);
                     } else {
-                        listener.onError(new Exception("Không tìm thấy bài viết"));
+                        listener.onError(new PostNotFoundException("Không tìm thấy bài viết"));
                     }
                 })
                 .addOnFailureListener(listener::onError);
@@ -657,8 +682,6 @@ public class PostRepository {
         if (post == null || post.getId() == null || post.getId().isEmpty()) return;
 
         Map<String, Object> updates = new HashMap<>();
-        updates.put("communitySlug", post.getCommunitySlug());
-        updates.put("communityName", post.getCommunityName());
         updates.put("postType", post.getPostType());
         updates.put("title", post.getTitle());
         updates.put("content", post.getContent());

@@ -163,9 +163,7 @@ public class EditProfileFragment extends Fragment {
         binding.etDisplayName.setText(name);
         binding.etBio.setText(user.getBio() != null ? user.getBio() : "");
 
-        String faculty = user.getFaculty() != null && !user.getFaculty().isEmpty()
-                ? user.getFaculty()
-                : (Constants.FACULTIES.length > 0 ? Constants.FACULTIES[0] : "");
+        String faculty = user.getFaculty() != null ? user.getFaculty().trim() : "";
         binding.actvFaculty.setText(faculty, false);
 
         String initial = !name.trim().isEmpty()

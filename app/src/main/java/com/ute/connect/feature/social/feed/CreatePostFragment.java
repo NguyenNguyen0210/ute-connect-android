@@ -19,16 +19,14 @@ import androidx.navigation.Navigation;
 import com.bumptech.glide.Glide;
 import com.google.android.material.chip.Chip;
 import com.ute.connect.R;
+import com.ute.connect.core.model.Community;
 import com.ute.connect.core.model.Post;
 import com.ute.connect.core.utils.Constants;
 import com.ute.connect.databinding.FragmentCreatePostBinding;
 import com.ute.connect.feature.social.viewmodel.CreatePostViewModel;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class CreatePostFragment extends Fragment {
 
@@ -36,26 +34,16 @@ public class CreatePostFragment extends Fragment {
     private CreatePostViewModel viewModel;
 
     private String editPostId = null;
-    private String communitySlugArg = "ute-cntt";
+    private String communitySlugArg = "";
+    private String selectedCommunitySlug = "";
+    private String selectedCommunityName = "";
 
+    private final List<Community> loadedCommunities = new ArrayList<>();
     private final List<String> selectedTags = new ArrayList<>();
     private Uri selectedImageUri = null;
     private String existingImageUrl = "";
 
-    // Predefined Communities map (Name -> Slug)
-    private final Map<String, String> communitySlugMap = new HashMap<>() {{
-        put("UTE CNTT", "ute-cntt");
-        put("Góc học tập", "goc-hoc-tap");
-        put("Tân sinh viên", "tan-sinh-vien");
-        put("Đời sống UTE", "doi-song-ute");
-        put("Kỹ thuật", "ky-thuat");
-        put("Câu lạc bộ", "cau-lac-bo");
-    }};
-
-    // Suggested popular tags (fallback while loading from Firestore `tags` collection)
-    private final List<String> suggestedTags = new ArrayList<>(Arrays.asList(
-            "it002", "co-so-du-lieu", "mobile", "android-java", "on-tap"
-    ));
+    private final List<String> suggestedTags = new ArrayList<>();
 
     // Photo picker launcher
     private final ActivityResultLauncher<String> photoPickerLauncher =
@@ -96,12 +84,15 @@ public class CreatePostFragment extends Fragment {
         setupListeners();
 
         observeViewModel();
+        viewModel.loadCommunities();
         viewModel.loadSuggestedTags();
 
         // Mode Check: Create or Edit
         if (editPostId != null && !editPostId.trim().isEmpty()) {
             binding.tvTitle.setText(R.string.title_edit_post);
             binding.btnSubmit.setText(R.string.action_save_changes);
+            binding.tvSelectedCommunity.setEnabled(false);
+            binding.tvSelectedCommunity.setAlpha(0.6f);
             viewModel.loadEditPost(editPostId);
         } else {
             binding.tvTitle.setText(R.string.title_create_post);
@@ -110,24 +101,33 @@ public class CreatePostFragment extends Fragment {
     }
 
     private void setupCommunityDropdown() {
-        List<String> communityNames = new ArrayList<>(communitySlugMap.keySet());
-        
-        String defaultName = "UTE CNTT";
-        for (Map.Entry<String, String> entry : communitySlugMap.entrySet()) {
-            if (entry.getValue().equals(communitySlugArg)) {
-                defaultName = entry.getKey();
-                break;
-            }
+        if (selectedCommunityName.isEmpty()) {
+            binding.tvSelectedCommunity.setText(R.string.hint_select_community);
         }
-        binding.tvSelectedCommunity.setText(defaultName);
 
         binding.tvSelectedCommunity.setOnClickListener(v -> {
+            if (editPostId != null && !editPostId.trim().isEmpty()) {
+                return;
+            }
+            if (loadedCommunities.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.msg_loading_communities, Toast.LENGTH_SHORT).show();
+                viewModel.loadCommunities();
+                return;
+            }
             androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(requireContext(), v);
-            for (String name : communityNames) {
-                popup.getMenu().add(name);
+            for (int i = 0; i < loadedCommunities.size(); i++) {
+                Community c = loadedCommunities.get(i);
+                String label = c.getName() != null && !c.getName().trim().isEmpty() ? c.getName().trim() : c.getSlug();
+                popup.getMenu().add(0, i, i, label);
             }
             popup.setOnMenuItemClickListener(item -> {
-                binding.tvSelectedCommunity.setText(item.getTitle());
+                int idx = item.getItemId();
+                if (idx >= 0 && idx < loadedCommunities.size()) {
+                    Community chosen = loadedCommunities.get(idx);
+                    selectedCommunitySlug = chosen.getSlug() != null ? chosen.getSlug() : "";
+                    selectedCommunityName = chosen.getName() != null ? chosen.getName() : selectedCommunitySlug;
+                    binding.tvSelectedCommunity.setText(selectedCommunityName);
+                }
                 return true;
             });
             popup.show();
@@ -243,7 +243,6 @@ public class CreatePostFragment extends Fragment {
     private void handleSubmit() {
         String title = binding.etPostTitle.getText() != null ? binding.etPostTitle.getText().toString().trim() : "";
         String content = binding.etPostContent.getText() != null ? binding.etPostContent.getText().toString().trim() : "";
-        String communityName = binding.tvSelectedCommunity.getText() != null ? binding.tvSelectedCommunity.getText().toString() : "UTE CNTT";
 
         if (title.isEmpty()) {
             Toast.makeText(requireContext(), R.string.msg_validation_title_empty, Toast.LENGTH_SHORT).show();
@@ -253,10 +252,9 @@ public class CreatePostFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.msg_validation_content_empty, Toast.LENGTH_SHORT).show();
             return;
         }
-
-        String communitySlug = communitySlugMap.get(communityName);
-        if (communitySlug == null) {
-            communitySlug = "ute-cntt";
+        if (selectedCommunitySlug.isEmpty() || selectedCommunityName.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.msg_validation_community_empty, Toast.LENGTH_SHORT).show();
+            return;
         }
 
         String postType = binding.toggleGroupPostType.getCheckedButtonId() == R.id.btnQA
@@ -265,8 +263,8 @@ public class CreatePostFragment extends Fragment {
         viewModel.submitPost(
                 requireContext(),
                 editPostId,
-                communitySlug,
-                communityName,
+                selectedCommunitySlug,
+                selectedCommunityName,
                 postType,
                 title,
                 content,
@@ -278,6 +276,32 @@ public class CreatePostFragment extends Fragment {
 
     private void observeViewModel() {
         viewModel.getEditingPost().observe(getViewLifecycleOwner(), this::populateEditForm);
+
+        viewModel.getCommunities().observe(getViewLifecycleOwner(), communities -> {
+            loadedCommunities.clear();
+            if (communities != null) {
+                loadedCommunities.addAll(communities);
+            }
+            if ((editPostId == null || editPostId.trim().isEmpty()) && !loadedCommunities.isEmpty()) {
+                Community matched = null;
+                if (!communitySlugArg.isEmpty()) {
+                    for (Community c : loadedCommunities) {
+                        if (communitySlugArg.equals(c.getSlug())) {
+                            matched = c;
+                            break;
+                        }
+                    }
+                }
+                if (matched == null && selectedCommunitySlug.isEmpty()) {
+                    matched = loadedCommunities.get(0);
+                }
+                if (matched != null) {
+                    selectedCommunitySlug = matched.getSlug() != null ? matched.getSlug() : "";
+                    selectedCommunityName = matched.getName() != null ? matched.getName() : selectedCommunitySlug;
+                    binding.tvSelectedCommunity.setText(selectedCommunityName);
+                }
+            }
+        });
 
         viewModel.getSuggestedTags().observe(getViewLifecycleOwner(), tags -> {
             if (tags != null && !tags.isEmpty()) {
@@ -324,9 +348,15 @@ public class CreatePostFragment extends Fragment {
             binding.toggleGroupPostType.check(R.id.btnDiscussion);
         }
 
-        if (post.getCommunityName() != null) {
-            binding.tvSelectedCommunity.setText(post.getCommunityName());
+        if (post.getCommunitySlug() != null) {
+            selectedCommunitySlug = post.getCommunitySlug();
         }
+        if (post.getCommunityName() != null) {
+            selectedCommunityName = post.getCommunityName();
+            binding.tvSelectedCommunity.setText(selectedCommunityName);
+        }
+        binding.tvSelectedCommunity.setEnabled(false);
+        binding.tvSelectedCommunity.setAlpha(0.6f);
 
         if (post.getTags() != null) {
             selectedTags.clear();

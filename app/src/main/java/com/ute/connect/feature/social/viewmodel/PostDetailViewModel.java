@@ -31,6 +31,7 @@ public class PostDetailViewModel extends ViewModel {
     private final MutableLiveData<Boolean> isPostDeletedLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> isReportingLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> reportSubmittedLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> postNotFoundLiveData = new MutableLiveData<>(false);
 
     private boolean isVotingPost = false;
     private boolean isTogglingSave = false;
@@ -96,22 +97,36 @@ public class PostDetailViewModel extends ViewModel {
         reportSubmittedLiveData.setValue(false);
     }
 
-    public void loadPostAndComments(String postId) {
-        if (postId == null || postId.isEmpty()) return;
+    public LiveData<Boolean> getPostNotFound() {
+        return postNotFoundLiveData;
+    }
 
+    public void loadPostAndComments(String postId) {
+        if (postId == null || postId.trim().isEmpty()) {
+            postNotFoundLiveData.setValue(true);
+            isLoadingLiveData.setValue(false);
+            return;
+        }
+
+        postNotFoundLiveData.setValue(false);
         isLoadingLiveData.setValue(true);
         loadUserVote(postId);
         loadSavedState(postId);
         repository.getPostById(postId, new PostRepository.OnSinglePostLoadedListener() {
             @Override
             public void onSuccess(Post post) {
+                postNotFoundLiveData.setValue(false);
                 postLiveData.setValue(post);
                 loadComments(postId);
             }
 
             @Override
             public void onError(Exception e) {
-                errorLiveData.setValue("Lỗi tải bài viết: " + e.getMessage());
+                if (e instanceof PostRepository.PostNotFoundException) {
+                    postNotFoundLiveData.setValue(true);
+                } else {
+                    errorLiveData.setValue("Lỗi tải bài viết: " + e.getMessage());
+                }
                 isLoadingLiveData.setValue(false);
             }
         });
