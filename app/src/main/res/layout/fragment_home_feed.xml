@@ -30,14 +30,14 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp">
 
-                <TextView
-                    android:id="@+id/tvBrand"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/brand_short"
-                    android:textColor="@color/ute_primary"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivBrandLogo"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_ute_connect_logo" />
 
                 <TextView
                     android:id="@+id/tvTitle"

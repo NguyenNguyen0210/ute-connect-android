@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.ute.connect.core.firebase.FirebaseService;
 import com.ute.connect.core.model.Community;
 import com.ute.connect.core.model.User;
 import com.ute.connect.core.session.SessionManager;
@@ -111,7 +112,18 @@ public class CommunityViewModel extends ViewModel {
 
     public void loadUserJoinedCommunities() {
         String uid = SessionManager.getCurrentUid();
-        FirebaseFirestore.getInstance().collection(Constants.COL_USERS).document(uid)
+        if (uid == null || uid.trim().isEmpty()) {
+            cachedUserFaculty = "";
+            joinedSlugsLiveData.setValue(new ArrayList<>());
+            return;
+        }
+        cachedUserFaculty = "";
+        FirebaseFirestore db = FirebaseService.getInstance().getFirestore();
+        if (db == null) {
+            joinedSlugsLiveData.setValue(new ArrayList<>());
+            return;
+        }
+        db.collection(Constants.COL_USERS).document(uid)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
@@ -155,7 +167,7 @@ public class CommunityViewModel extends ViewModel {
         String uid = SessionManager.getCurrentUid();
         String displayName = SessionManager.getCurrentDisplayName();
         String faculty = (cachedUserFaculty != null && !cachedUserFaculty.isEmpty())
-                ? cachedUserFaculty : Constants.DEMO_FACULTY;
+                ? cachedUserFaculty : "";
 
         // Optimistically update local joined slugs
         List<String> currentSlugs = new ArrayList<>(joinedSlugsLiveData.getValue() != null ? joinedSlugsLiveData.getValue() : new ArrayList<>());

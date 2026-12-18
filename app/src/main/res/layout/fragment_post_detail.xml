@@ -70,6 +70,19 @@
                 android:orientation="vertical"
                 android:paddingBottom="16dp">
 
+                <!-- Post Not Found / Deleted State -->
+                <TextView
+                    android:id="@+id/tvPostNotFound"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:paddingHorizontal="24dp"
+                    android:paddingVertical="48dp"
+                    android:text="@string/error_post_not_found"
+                    android:textColor="@color/ute_text_secondary"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+
                 <!-- Embedded Main Post Card Header -->
                 <include
                     android:id="@+id/postCard"

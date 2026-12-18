@@ -29,6 +29,15 @@
         android:textColor="@color/ute_text_secondary"
         android:textSize="13sp" />
 
+    <TextView
+        android:id="@+id/tvSessionsSource"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/ute_primary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvSessions"
         android:layout_width="match_parent"

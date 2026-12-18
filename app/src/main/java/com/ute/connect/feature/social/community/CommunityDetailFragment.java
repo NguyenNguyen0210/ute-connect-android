@@ -32,7 +32,7 @@ public class CommunityDetailFragment extends Fragment implements PostAdapter.Pos
     private PostAdapter postAdapter;
     private CommunityMemberAdapter memberAdapter;
 
-    private String communitySlug = "ute-cntt";
+    private String communitySlug = "";
     private Community currentCommunity = null;
     private int currentTabIndex = 0;
     private boolean hasPosts = false;
@@ -70,6 +70,16 @@ public class CommunityDetailFragment extends Fragment implements PostAdapter.Pos
         setupListeners();
         observeViewModels();
         syncTabChipWithState();
+
+        if (communitySlug.isEmpty()) {
+            binding.btnBannerJoin.setVisibility(View.GONE);
+            binding.tvBannerTitle.setText(R.string.error_community_not_found);
+            binding.tvBannerDesc.setVisibility(View.GONE);
+            binding.tvBannerStats.setVisibility(View.GONE);
+            binding.tvEmptyPosts.setText(R.string.error_community_not_found);
+            binding.tvEmptyPosts.setVisibility(View.VISIBLE);
+            return;
+        }
 
         communityViewModel.loadCommunityBySlug(communitySlug);
         communityViewModel.loadUserJoinedCommunities();

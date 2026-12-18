@@ -3,12 +3,18 @@ package com.ute.connect;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.ute.connect.core.firebase.FirebaseService;
+import com.ute.connect.core.model.User;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
 import com.ute.connect.databinding.ActivityMainBinding;
@@ -43,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setTheme(R.style.Theme_UTEConnect);
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -54,13 +61,32 @@ public class MainActivity extends AppCompatActivity {
         }
         navController = navHostFragment.getNavController();
 
-        // Redirect to Login when not authenticated (and DEV_BYPASS_AUTH is false)
-        if (savedInstanceState == null && !SessionManager.isLoggedIn()) {
+        // Redirect to Login when not authenticated, or gate Home until Firebase verification + onboarding complete
+        if (savedInstanceState == null) {
+            SessionManager.clearAnonymousSessionIfNeeded();
+            if (!SessionManager.isLoggedIn()) {
+                NavOptions navOptions = new NavOptions.Builder()
+                        .setPopUpTo(R.id.homeFeedFragment, true)
+                        .build();
+                navController.navigate(R.id.loginFragment, null, navOptions);
+            } else if (!SessionManager.DEV_BYPASS_AUTH) {
+                showSessionGateLoading();
+                verifySessionProgressAndRoute();
+            }
+        }
+
+        binding.btnSessionGateRetry.setOnClickListener(v -> {
+            showSessionGateLoading();
+            verifySessionProgressAndRoute();
+        });
+        binding.btnSessionGateLogout.setOnClickListener(v -> {
+            SessionManager.signOut();
+            hideSessionGate();
             NavOptions navOptions = new NavOptions.Builder()
-                    .setPopUpTo(R.id.homeFeedFragment, true)
+                    .setPopUpTo(R.id.nav_graph, true)
                     .build();
             navController.navigate(R.id.loginFragment, null, navOptions);
-        }
+        });
 
         NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
 
@@ -91,6 +117,113 @@ public class MainActivity extends AppCompatActivity {
             boolean showFab = FAB_DESTINATIONS.contains(destId);
             binding.fabCreatePost.setVisibility(showFab ? View.VISIBLE : View.GONE);
         });
+    }
+
+    private void showSessionGateLoading() {
+        if (binding == null) return;
+        binding.layoutSessionGate.setVisibility(View.VISIBLE);
+        binding.pbSessionGate.setVisibility(View.VISIBLE);
+        binding.tvSessionGateMessage.setVisibility(View.VISIBLE);
+        binding.layoutSessionGateError.setVisibility(View.GONE);
+    }
+
+    private void showSessionGateError(@NonNull String message) {
+        if (binding == null) return;
+        binding.layoutSessionGate.setVisibility(View.VISIBLE);
+        binding.pbSessionGate.setVisibility(View.GONE);
+        binding.tvSessionGateMessage.setVisibility(View.GONE);
+        binding.tvSessionGateError.setText(message);
+        binding.layoutSessionGateError.setVisibility(View.VISIBLE);
+    }
+
+    private void hideSessionGate() {
+        if (binding == null) return;
+        binding.layoutSessionGate.setVisibility(View.GONE);
+    }
+
+    private void verifySessionProgressAndRoute() {
+        FirebaseService service = FirebaseService.getInstance();
+        FirebaseAuth auth = service.getAuth();
+        FirebaseFirestore db = service.getFirestore();
+        if (!service.isConfigured() || auth == null || db == null) {
+            showSessionGateError(getString(R.string.tv1_session_gate_network_error));
+            return;
+        }
+        FirebaseUser fbUser = auth.getCurrentUser();
+        if (fbUser == null || fbUser.isAnonymous()) {
+            hideSessionGate();
+            NavOptions navOptions = new NavOptions.Builder()
+                    .setPopUpTo(R.id.nav_graph, true)
+                    .build();
+            navController.navigate(R.id.loginFragment, null, navOptions);
+            return;
+        }
+        final boolean wasVerifiedBeforeReload = fbUser.isEmailVerified();
+        fbUser.reload()
+                .addOnSuccessListener(unused -> {
+                    if (isFinishing() || isDestroyed() || navController == null) {
+                        return;
+                    }
+                    FirebaseUser refreshed = auth.getCurrentUser();
+                    if (refreshed == null) {
+                        hideSessionGate();
+                        NavOptions navOptions = new NavOptions.Builder()
+                                .setPopUpTo(R.id.nav_graph, true)
+                                .build();
+                        navController.navigate(R.id.loginFragment, null, navOptions);
+                        return;
+                    }
+                    boolean firebaseVerified = refreshed.isEmailVerified();
+                    String uid = refreshed.getUid();
+                    String email = refreshed.getEmail() != null ? refreshed.getEmail() : "";
+
+                    if (!firebaseVerified) {
+                        hideSessionGate();
+                        Bundle args = new Bundle();
+                        args.putString(Constants.ARG_EMAIL, email);
+                        NavOptions navOptions = new NavOptions.Builder()
+                                .setPopUpTo(R.id.nav_graph, true)
+                                .build();
+                        navController.navigate(R.id.verifyEmailFragment, args, navOptions);
+                        return;
+                    }
+
+                    refreshed.getIdToken(true)
+                            .addOnCompleteListener(tokenTask -> db.collection(Constants.COL_USERS).document(uid)
+                                    .get()
+                                    .addOnSuccessListener(snapshot -> {
+                                        if (isFinishing() || isDestroyed() || navController == null) {
+                                            return;
+                                        }
+                                        User user = snapshot.exists() ? snapshot.toObject(User.class) : null;
+                                        boolean onboarded = user != null && user.isOnboardingCompleted();
+
+                                        hideSessionGate();
+                                        SessionManager.StartDestination dest = SessionManager.resolveStartDestination(
+                                                true, true, onboarded);
+                                        if (dest == SessionManager.StartDestination.ONBOARDING) {
+                                            NavOptions navOptions = new NavOptions.Builder()
+                                                    .setPopUpTo(R.id.nav_graph, true)
+                                                    .build();
+                                            navController.navigate(R.id.onboardingFragment, null, navOptions);
+                                        } else if (!wasVerifiedBeforeReload) {
+                                            NavOptions navOptions = new NavOptions.Builder()
+                                                    .setPopUpTo(R.id.nav_graph, true)
+                                                    .build();
+                                            navController.navigate(R.id.homeFeedFragment, null, navOptions);
+                                        }
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        if (!isFinishing() && !isDestroyed()) {
+                                            showSessionGateError(getString(R.string.tv1_session_gate_network_error));
+                                        }
+                                    }));
+                })
+                .addOnFailureListener(e -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showSessionGateError(getString(R.string.tv1_session_gate_network_error));
+                    }
+                });
     }
 
     @Override

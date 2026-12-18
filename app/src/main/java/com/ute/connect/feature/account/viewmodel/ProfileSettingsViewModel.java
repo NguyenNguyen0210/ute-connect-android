@@ -32,6 +32,7 @@ public class ProfileSettingsViewModel extends ViewModel {
     private final MutableLiveData<Boolean> prefsSaved = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private final MutableLiveData<List<UserSession>> sessions = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> sessionsFromFirestore = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> passwordChanged = new MutableLiveData<>(false);
     private final MutableLiveData<String> revokedSessionId = new MutableLiveData<>();
 
@@ -69,6 +70,10 @@ public class ProfileSettingsViewModel extends ViewModel {
 
     public LiveData<List<UserSession>> getSessions() {
         return sessions;
+    }
+
+    public LiveData<Boolean> getSessionsFromFirestore() {
+        return sessionsFromFirestore;
     }
 
     public LiveData<Boolean> getPasswordChanged() {
@@ -211,8 +216,9 @@ public class ProfileSettingsViewModel extends ViewModel {
     public void loadSessions() {
         repository.loadSessions(new ProfileSettingsRepository.OnSessionsLoadedListener() {
             @Override
-            public void onSuccess(@NonNull List<UserSession> loaded) {
-                sessions.setValue(loaded);
+            public void onSuccess(@NonNull ProfileSettingsRepository.SessionsPayload payload) {
+                sessionsFromFirestore.setValue(payload.fromFirestore);
+                sessions.setValue(payload.sessions);
             }
 
             @Override

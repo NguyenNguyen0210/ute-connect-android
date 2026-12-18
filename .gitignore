@@ -23,5 +23,7 @@ docs/CLOUDFLARE_R2_SETUP.md
 infra/r2-worker/wrangler.toml
 infra/r2-worker/node_modules
 infra/r2-worker/.wrangler
+firebase-debug.log
+firestore-debug.log
 # Uncomment below if repository is made Public:
 # app/google-services.json

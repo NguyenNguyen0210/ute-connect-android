@@ -23,16 +23,31 @@ import java.util.Set;
 public class OnboardingCommunityAdapter
         extends RecyclerView.Adapter<OnboardingCommunityAdapter.CommunityViewHolder> {
 
+    public static final int MAX_SELECTION = 3;
+
     public interface OnSelectionChangedListener {
         void onSelectionChanged(int selectedCount);
+    }
+
+    public interface OnLimitReachedListener {
+        void onLimitReached();
     }
 
     private final List<Community> items = new ArrayList<>();
     private final Set<String> selectedSlugs = new LinkedHashSet<>();
     private OnSelectionChangedListener selectionListener;
+    private OnLimitReachedListener limitReachedListener;
 
     public void setOnSelectionChangedListener(OnSelectionChangedListener listener) {
         this.selectionListener = listener;
+    }
+
+    public void setOnLimitReachedListener(OnLimitReachedListener listener) {
+        this.limitReachedListener = listener;
+    }
+
+    public static boolean canSelectMore(int currentSize, boolean alreadySelected) {
+        return alreadySelected || currentSize < MAX_SELECTION;
     }
 
     public void submitList(@NonNull List<Community> communities) {
@@ -101,7 +116,14 @@ public class OnboardingCommunityAdapter
             if (slug == null || slug.isEmpty()) {
                 return;
             }
-            if (selectedSlugs.contains(slug)) {
+            boolean alreadySelected = selectedSlugs.contains(slug);
+            if (!canSelectMore(selectedSlugs.size(), alreadySelected)) {
+                if (limitReachedListener != null) {
+                    limitReachedListener.onLimitReached();
+                }
+                return;
+            }
+            if (alreadySelected) {
                 selectedSlugs.remove(slug);
             } else {
                 selectedSlugs.add(slug);

@@ -8,6 +8,7 @@ public final class Constants {
     public static final String COL_POSTS = "posts";
     public static final String COL_COMMUNITIES = "communities";
     public static final String COL_TAGS = "tags";
+    public static final String COL_REPORTS = "reports";
 
     // Firestore Subcollections
     public static final String SUB_COMMENTS = "comments";

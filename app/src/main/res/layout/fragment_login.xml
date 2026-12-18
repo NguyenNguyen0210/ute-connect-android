@@ -17,15 +17,14 @@
             android:layout_width="match_parent"
             android:layout_height="24dp" />
 
-        <TextView
+        <ImageView
+            android:id="@+id/ivAppLogo"
             android:layout_width="@dimen/size_logo_auth"
             android:layout_height="@dimen/size_logo_auth"
-            android:background="@drawable/bg_logo_ute"
-            android:gravity="center"
-            android:text="@string/tv1_login_brand"
-            android:textColor="@color/ute_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:adjustViewBounds="true"
+            android:contentDescription="@string/app_name"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_ute_connect_logo" />
 
         <TextView
             android:layout_width="wrap_content"
