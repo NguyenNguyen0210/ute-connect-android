@@ -1,7 +1,10 @@
 package com.ute.connect.feature.social.feed;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -28,12 +31,18 @@ import com.ute.connect.feature.social.viewmodel.PostDetailViewModel;
 
 public class PostDetailFragment extends Fragment implements CommentAdapter.CommentInteractionListener {
 
+    private static final int MENU_EDIT_POST = 1;
+    private static final int MENU_DELETE_POST = 2;
+    private static final int MENU_SHARE_POST = 3;
+    private static final int MENU_REPORT_POST = 4;
+
     private FragmentPostDetailBinding binding;
     private PostDetailViewModel viewModel;
     private CommentAdapter commentAdapter;
 
     private String postId = "post_seed_01";
     private String selectedParentCommentId = null;
+    private boolean isReporting = false;
 
     @Nullable
     @Override
@@ -62,6 +71,8 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
         // Toolbar navigation
         binding.btnBack.setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        binding.postCard.btnOptions.setVisibility(View.GONE);
+        binding.postCard.btnOptions.setEnabled(false);
 
         // Swipe refresh
         binding.swipeRefreshLayout.setOnRefreshListener(() -> viewModel.loadPostAndComments(postId));
@@ -119,6 +130,16 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
                 Navigation.findNavController(getView()).navigateUp();
             }
         });
+
+        viewModel.getIsReporting().observe(getViewLifecycleOwner(), reporting -> {
+            isReporting = Boolean.TRUE.equals(reporting);
+        });
+
+        viewModel.getReportSubmitted().observe(getViewLifecycleOwner(), submitted -> {
+            if (Boolean.TRUE.equals(submitted)) {
+                viewModel.consumeReportSubmitted();
+            }
+        });
     }
 
     private void bindPostHeader(Post post) {
@@ -169,6 +190,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         binding.postCard.tvCommunityAvatar.setOnClickListener(v -> openCommunityDetail(slug));
         
         binding.postCard.btnOptions.setVisibility(View.VISIBLE);
+        binding.postCard.btnOptions.setEnabled(true);
         binding.postCard.btnOptions.setOnClickListener(this::showOptionsMenu);
         
         binding.postCard.btnUpvote.setOnClickListener(v ->
@@ -228,31 +250,33 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
     }
 
     private void showOptionsMenu(View anchor) {
+        Post currentPost = viewModel.getPost().getValue();
+        if (currentPost == null) {
+            return;
+        }
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
-        
-        // Kiểm tra xem user hiện tại có phải chủ bài viết hay không
         String currentUid = SessionManager.getCurrentUid();
-        boolean isOwner = viewModel.getPost().getValue() != null && 
-                          currentUid.equals(viewModel.getPost().getValue().getAuthorId());
+        boolean isOwner = PostDetailHelper.canEditOrDelete(currentUid, currentPost.getAuthorId());
 
         if (isOwner) {
-            popup.getMenu().add("Sửa bài viết");
-            popup.getMenu().add("Xóa bài viết");
+            popup.getMenu().add(Menu.NONE, MENU_EDIT_POST, 0, R.string.menu_edit_post);
+            popup.getMenu().add(Menu.NONE, MENU_DELETE_POST, 1, R.string.menu_delete_post);
         }
-        
-        popup.getMenu().add("Chia sẻ bài viết");
-        
-        if (!isOwner) {
-            popup.getMenu().add("Báo cáo vi phạm");
+
+        popup.getMenu().add(Menu.NONE, MENU_SHARE_POST, 2, R.string.menu_share_post);
+
+        if (PostDetailHelper.canReport(currentUid, currentPost.getAuthorId())) {
+            popup.getMenu().add(Menu.NONE, MENU_REPORT_POST, 3, R.string.menu_report_post);
         }
 
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getTitle() != null && "Sửa bài viết".equals(item.getTitle().toString())) {
+            int itemId = item.getItemId();
+            if (itemId == MENU_EDIT_POST) {
                 Bundle args = new Bundle();
                 args.putString("editPostId", postId);
                 Navigation.findNavController(requireView()).navigate(R.id.action_postDetail_to_editPost, args);
                 return true;
-            } else if (item.getTitle() != null && "Xóa bài viết".equals(item.getTitle().toString())) {
+            } else if (itemId == MENU_DELETE_POST) {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.dialog_delete_post_title)
                         .setMessage(R.string.dialog_delete_post_message)
@@ -260,11 +284,55 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
                         .setPositiveButton(R.string.action_delete, (dialog, which) -> viewModel.deletePost(postId))
                         .show();
                 return true;
+            } else if (itemId == MENU_SHARE_POST) {
+                sharePost(currentPost);
+                return true;
+            } else if (itemId == MENU_REPORT_POST) {
+                showReportDialog(currentPost);
+                return true;
             }
-            Toast.makeText(requireContext(), item.getTitle(), Toast.LENGTH_SHORT).show();
-            return true;
+            return false;
         });
         popup.show();
+    }
+
+    private void sharePost(@NonNull Post post) {
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("text/plain");
+        if (post.getTitle() != null && !post.getTitle().trim().isEmpty()) {
+            sendIntent.putExtra(Intent.EXTRA_SUBJECT, post.getTitle().trim());
+        }
+        sendIntent.putExtra(Intent.EXTRA_TEXT, PostDetailHelper.buildShareText(post));
+        try {
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.share_post_chooser_title)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(requireContext(), R.string.msg_share_no_app, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showReportDialog(@NonNull Post post) {
+        if (isReporting) {
+            Toast.makeText(requireContext(), R.string.msg_report_submitting, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!PostDetailHelper.canReport(SessionManager.getCurrentUid(), post.getAuthorId())) {
+            Toast.makeText(requireContext(), R.string.msg_report_own_post_forbidden, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] reasons = getResources().getStringArray(R.array.report_post_reasons);
+        if (reasons.length == 0) {
+            return;
+        }
+        final int[] selectedIndex = {0};
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.dialog_report_post_title)
+                .setSingleChoiceItems(reasons, 0, (dialog, which) -> selectedIndex[0] = which)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_submit_report, (dialog, which) -> {
+                    String reason = reasons[selectedIndex[0]];
+                    viewModel.reportPost(postId, reason);
+                })
+                .show();
     }
 
     private void clearReplyTarget() {

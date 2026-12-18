@@ -69,6 +69,25 @@
     <string name="dialog_delete_post_title">Xóa bài viết</string>
     <string name="dialog_delete_post_message">Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác.</string>
     <string name="action_delete">Xóa</string>
+    <string name="menu_edit_post">Sửa bài viết</string>
+    <string name="menu_delete_post">Xóa bài viết</string>
+    <string name="menu_share_post">Chia sẻ bài viết</string>
+    <string name="menu_report_post">Báo cáo vi phạm</string>
+    <string name="share_post_chooser_title">Chia sẻ bài viết qua</string>
+    <string name="msg_share_no_app">Không tìm thấy ứng dụng phù hợp để chia sẻ.</string>
+    <string name="dialog_report_post_title">Báo cáo vi phạm</string>
+    <string name="action_submit_report">Gửi báo cáo</string>
+    <string name="msg_report_submitting">Đang gửi báo cáo…</string>
+    <string name="msg_report_success">Đã gửi báo cáo vi phạm. Cảm ơn bạn đã đóng góp!</string>
+    <string name="msg_report_error_prefix">Không thể gửi báo cáo: </string>
+    <string name="msg_report_own_post_forbidden">Bạn không thể tự báo cáo bài viết của chính mình.</string>
+    <string-array name="report_post_reasons">
+        <item>Nội dung spam hoặc quảng cáo trái phép</item>
+        <item>Ngôn từ xúc phạm, công kích cá nhân</item>
+        <item>Thông tin sai lệch hoặc giả mạo</item>
+        <item>Gian lận thi cử hoặc vi phạm bản quyền</item>
+        <item>Nội dung không phù hợp với cộng đồng</item>
+    </string-array>
     <string name="msg_saved_post">Đã lưu bài viết</string>
     <string name="msg_unsaved_post">Đã bỏ lưu bài viết</string>
 

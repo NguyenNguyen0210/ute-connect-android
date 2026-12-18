@@ -72,5 +72,22 @@ service cloud.firestore {
     match /{path=**}/comments/{commentId} {
       allow read: if true;
     }
+
+    // Content moderation reports (Screen 08 - T04)
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['postId', 'reporterUid', 'reason', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['postId', 'reporterUid', 'reason', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.postId is string
+        && request.resource.data.postId.size() > 0
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorId != request.auth.uid;
+      allow read, update, delete: if false;
+    }
   }
 }

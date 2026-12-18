@@ -690,6 +690,32 @@ public class PostRepository {
                 });
     }
 
+    // Gửi báo cáo vi phạm bài viết lên collection reports
+    public void reportPost(String postId, String reporterUid, String reason, OnActionResultListener listener) {
+        if (postId == null || postId.trim().isEmpty()
+                || reporterUid == null || reporterUid.trim().isEmpty()
+                || reason == null || reason.trim().isEmpty()) {
+            if (listener != null) {
+                listener.onError(new IllegalArgumentException("Thông tin báo cáo không hợp lệ."));
+            }
+            return;
+        }
+        Map<String, Object> reportData = new HashMap<>();
+        reportData.put("postId", postId.trim());
+        reportData.put("reporterUid", reporterUid.trim());
+        reportData.put("reason", reason.trim());
+        reportData.put("createdAt", FieldValue.serverTimestamp());
+
+        db.collection(Constants.COL_REPORTS).document()
+                .set(reportData)
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onError(e);
+                });
+    }
+
     private void adjustPostCounts(String communitySlug, String authorId, int delta) {
         if (communitySlug != null && !communitySlug.isEmpty()) {
             DocumentReference commRef = db.collection(Constants.COL_COMMUNITIES).document(communitySlug);
