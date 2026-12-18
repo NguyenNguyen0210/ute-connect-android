@@ -13,6 +13,7 @@ import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
 import com.ute.connect.core.model.Tag;
 import com.ute.connect.core.model.User;
+import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
 
 import java.util.ArrayList;
@@ -24,9 +25,11 @@ import java.util.Set;
 
 public class PostRepository {
     private final FirebaseFirestore db;
+    private final NotificationRepository notificationRepository;
 
     public PostRepository() {
         db = FirebaseService.getInstance().getFirestore();
+        notificationRepository = new NotificationRepository();
     }
 
     public interface OnPostLoadedListener {
@@ -268,9 +271,61 @@ public class PostRepository {
                     // Tăng commentCount của bài viết
                     db.collection(Constants.COL_POSTS).document(postId)
                             .update("commentCount", FieldValue.increment(1));
+                    // Gửi thông báo cho tác giả bài viết (và tác giả bình luận gốc nếu là trả lời)
+                    notifyOnCommentAdded(postId, comment);
                     listener.onSuccess();
                 })
                 .addOnFailureListener(listener::onError);
+    }
+
+    private void notifyOnCommentAdded(String postId, Comment comment) {
+        if (postId == null || postId.isEmpty() || comment == null) return;
+        String actorUid = comment.getAuthorId();
+        String actorName = (comment.getAuthorName() != null && !comment.getAuthorName().trim().isEmpty())
+                ? comment.getAuthorName().trim() : "Sinh viên UTE";
+        boolean isReply = comment.getParentCommentId() != null && !comment.getParentCommentId().trim().isEmpty();
+
+        db.collection(Constants.COL_POSTS).document(postId)
+                .get()
+                .addOnSuccessListener(postSnap -> {
+                    if (postSnap == null || !postSnap.exists()) return;
+                    String postAuthorId = postSnap.getString("authorId");
+                    String shortTitle = shortenTitle(postSnap.getString("title"));
+
+                    // Chỉ gửi thông báo cho chủ bài viết nếu người tương tác là người khác
+                    if (postAuthorId != null && !postAuthorId.trim().isEmpty()
+                            && !postAuthorId.equals(actorUid)) {
+                        String type = isReply ? "REPLY" : "COMMENT";
+                        String message = isReply
+                                ? actorName + " đã trả lời bình luận trong bài viết \"" + shortTitle + "\""
+                                : actorName + " đã bình luận về bài viết \"" + shortTitle + "\"";
+                        notificationRepository.createNotification(postAuthorId, type, message, postId);
+                    }
+
+                    if (isReply) {
+                        db.collection(Constants.COL_POSTS).document(postId)
+                                .collection(Constants.SUB_COMMENTS)
+                                .document(comment.getParentCommentId())
+                                .get()
+                                .addOnSuccessListener(parentSnap -> {
+                                    if (parentSnap != null && parentSnap.exists()) {
+                                        String parentAuthorId = parentSnap.getString("authorId");
+                                        if (parentAuthorId != null && !parentAuthorId.trim().isEmpty()
+                                                && !parentAuthorId.equals(actorUid)
+                                                && !parentAuthorId.equals(postAuthorId)) {
+                                            String replyMsg = actorName + " đã trả lời bình luận của bạn trong \"" + shortTitle + "\"";
+                                            notificationRepository.createNotification(parentAuthorId, "REPLY", replyMsg, postId);
+                                        }
+                                    }
+                                });
+                    }
+                });
+    }
+
+    private String shortenTitle(String rawTitle) {
+        if (rawTitle == null || rawTitle.trim().isEmpty()) return "bài viết của bạn";
+        String trimmed = rawTitle.trim();
+        return trimmed.length() > 40 ? trimmed.substring(0, 40) + "…" : trimmed;
     }
 
     // Upvote / Downvote bài viết bằng Transaction (posts/{postId}/votes/{uid})
@@ -282,6 +337,7 @@ public class PostRepository {
         DocumentReference voteDocRef = db.collection(Constants.COL_POSTS).document(postId)
                 .collection(Constants.SUB_VOTES).document(uid);
         DocumentReference postDocRef = db.collection(Constants.COL_POSTS).document(postId);
+        final String[] postMeta = new String[2]; // [0] = authorId, [1] = title
 
         db.runTransaction(transaction -> {
             DocumentSnapshot voteSnap = transaction.get(voteDocRef);
@@ -290,6 +346,9 @@ public class PostRepository {
             if (!postSnap.exists()) {
                 throw new IllegalStateException("Không tìm thấy bài viết");
             }
+
+            postMeta[0] = postSnap.getString("authorId");
+            postMeta[1] = postSnap.getString("title");
 
             long currentUpvotes = postSnap.contains("upvoteCount") && postSnap.getLong("upvoteCount") != null
                     ? postSnap.getLong("upvoteCount") : 0L;
@@ -311,8 +370,20 @@ public class PostRepository {
             transaction.update(postDocRef, "upvoteCount", newUpvotes);
             return new int[]{newVote, (int) newUpvotes};
         }).addOnSuccessListener(result -> {
-            if (listener != null && result != null && result.length == 2) {
-                listener.onSuccess(result[0], result[1]);
+            if (result != null && result.length == 2) {
+                // Chỉ gửi thông báo cho chủ bài viết khi người khác upvote
+                if (result[0] == 1 && postMeta[0] != null && !postMeta[0].trim().isEmpty()
+                        && !postMeta[0].equals(uid)) {
+                    String actorName = SessionManager.getCurrentDisplayName();
+                    if (actorName == null || actorName.trim().isEmpty()) {
+                        actorName = "Sinh viên UTE";
+                    }
+                    String msg = actorName + " đã upvote bài viết \"" + shortenTitle(postMeta[1]) + "\"";
+                    notificationRepository.createNotification(postMeta[0], "UPVOTE", msg, postId);
+                }
+                if (listener != null) {
+                    listener.onSuccess(result[0], result[1]);
+                }
             }
         }).addOnFailureListener(e -> {
             if (listener != null) listener.onError(e);
