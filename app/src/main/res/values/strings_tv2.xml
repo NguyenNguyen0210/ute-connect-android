@@ -91,4 +91,18 @@
     <string name="section_search_communities">Cộng đồng</string>
     <string name="section_search_posts">Bài viết</string>
     <string name="format_tag_result_count">%1$d bài viết</string>
+
+    <!-- T08: Profile & Saved Posts -->
+    <string name="title_profile">Trang cá nhân</string>
+    <string name="title_saved_posts">Bài đã lưu</string>
+    <string name="action_edit_profile">Sửa hồ sơ</string>
+    <string name="action_settings">Cài đặt</string>
+    <string name="tab_comments">Bình luận</string>
+    <string name="format_profile_faculty">Sinh viên %1$s</string>
+    <string name="format_profile_post_count">%1$d bài viết</string>
+    <string name="format_profile_comment_count">%1$d bình luận</string>
+    <string name="empty_profile_posts">Bạn chưa đăng bài viết nào.</string>
+    <string name="empty_profile_comments">Bạn chưa có bình luận nào.</string>
+    <string name="empty_saved_posts">Bạn chưa lưu bài viết nào.</string>
+    <string name="label_view_post">Xem bài viết →</string>
 </resources>
