@@ -177,12 +177,19 @@ public class SecurityFragment extends Fragment {
     private void confirmRevokeSession(@NonNull UserSession session) {
         String device = session.getDeviceName() != null && !session.getDeviceName().isEmpty()
                 ? session.getDeviceName() : "Thiết bị";
+        boolean isCurrent = session.isCurrent();
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.tv1_security_session_revoke_title)
-                .setMessage(getString(R.string.tv1_security_session_revoke_msg, device))
+                .setTitle(isCurrent
+                        ? R.string.tv1_security_session_revoke_title
+                        : R.string.tv1_security_session_remove_title)
+                .setMessage(getString(isCurrent
+                        ? R.string.tv1_security_session_revoke_msg
+                        : R.string.tv1_security_session_remove_msg, device))
                 .setNegativeButton(R.string.tv1_settings_cancel, null)
-                .setPositiveButton(R.string.tv1_security_session_revoke, (d, which) -> {
-                    pendingCurrentSessionSignOut = session.isCurrent();
+                .setPositiveButton(isCurrent
+                        ? R.string.tv1_security_session_revoke
+                        : R.string.tv1_security_session_remove_record, (d, which) -> {
+                    pendingCurrentSessionSignOut = isCurrent;
                     viewModel.revokeSession(session.getSessionId());
                 })
                 .show();
@@ -219,10 +226,10 @@ public class SecurityFragment extends Fragment {
                     }
                     FirebaseUser refreshed = auth.getCurrentUser();
                     boolean fbVerified = refreshed != null && refreshed.isEmailVerified();
-                    bindEmailVerificationBadge(fbVerified || user.isEmailVerified(), user.isDemoOtpVerified());
+                    bindEmailVerificationBadge(fbVerified);
                 });
             } else {
-                bindEmailVerificationBadge(user.isEmailVerified(), user.isDemoOtpVerified());
+                bindEmailVerificationBadge(false);
             }
         });
 
@@ -278,9 +285,9 @@ public class SecurityFragment extends Fragment {
                 return;
             }
             viewModel.consumeRevokedSessionId();
-            Toast.makeText(requireContext(),
-                    R.string.tv1_security_session_revoked, Toast.LENGTH_SHORT).show();
             if (pendingCurrentSessionSignOut) {
+                Toast.makeText(requireContext(),
+                        R.string.tv1_security_session_revoked, Toast.LENGTH_SHORT).show();
                 pendingCurrentSessionSignOut = false;
                 if (sessionsDialog != null && sessionsDialog.isShowing()) {
                     sessionsDialog.dismiss();
@@ -291,20 +298,20 @@ public class SecurityFragment extends Fragment {
                         .build();
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.loginFragment, null, navOptions);
+            } else {
+                Toast.makeText(requireContext(),
+                        R.string.tv1_security_session_removed, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void bindEmailVerificationBadge(boolean firebaseVerified, boolean demoOtpVerified) {
+    private void bindEmailVerificationBadge(boolean firebaseVerified) {
         if (binding == null) {
             return;
         }
         if (firebaseVerified) {
             binding.tvEmailStatus.setText(R.string.tv1_security_email_verified_firebase);
             binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_success));
-        } else if (demoOtpVerified) {
-            binding.tvEmailStatus.setText(R.string.tv1_security_email_verified_demo);
-            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_primary));
         } else {
             binding.tvEmailStatus.setText(R.string.tv1_security_email_unverified);
             binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_warning));

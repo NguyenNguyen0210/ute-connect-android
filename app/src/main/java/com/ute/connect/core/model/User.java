@@ -14,7 +14,6 @@ public class User {
     private List<String> joinedCommunities;
     private boolean onboardingCompleted;
     private boolean emailVerified;
-    private boolean demoOtpVerified;
     private int postCount;
     private int commentCount;
     private Timestamp createdAt;
@@ -33,7 +32,6 @@ public class User {
         this.joinedCommunities = new ArrayList<>();
         this.onboardingCompleted = false;
         this.emailVerified = false;
-        this.demoOtpVerified = false;
         this.postCount = 0;
         this.commentCount = 0;
         this.createdAt = Timestamp.now();
@@ -67,13 +65,6 @@ public class User {
 
     public boolean isEmailVerified() { return emailVerified; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
-
-    public boolean isDemoOtpVerified() { return demoOtpVerified; }
-    public void setDemoOtpVerified(boolean demoOtpVerified) { this.demoOtpVerified = demoOtpVerified; }
-
-    public boolean hasCompletedVerification(boolean firebaseEmailVerified) {
-        return firebaseEmailVerified || emailVerified || demoOtpVerified;
-    }
 
     public int getPostCount() { return postCount; }
     public void setPostCount(int postCount) { this.postCount = postCount; }

@@ -106,13 +106,17 @@ public class RegisterFragment extends Fragment {
             }
         });
 
-        viewModel.getRegisteredUser().observe(getViewLifecycleOwner(), user -> {
-            if (user == null) {
+        viewModel.getRegisterResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null) {
                 return;
             }
-            viewModel.consumeRegisteredUser();
+            viewModel.consumeRegisterResult();
             Bundle args = new Bundle();
-            args.putString(Constants.ARG_EMAIL, user.getEmail());
+            args.putString(Constants.ARG_EMAIL, result.user.getEmail());
+            args.putBoolean(VerifyEmailFragment.ARG_EMAIL_SENT, result.verificationEmailSent);
+            if (result.verificationEmailError != null) {
+                args.putString(VerifyEmailFragment.ARG_INITIAL_SEND_ERROR, result.verificationEmailError);
+            }
             NavHostFragment.findNavController(this).navigate(R.id.action_register_to_verify, args);
         });
     }

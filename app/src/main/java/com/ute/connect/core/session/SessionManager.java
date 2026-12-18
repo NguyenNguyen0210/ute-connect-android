@@ -116,14 +116,17 @@ public final class SessionManager {
         return devBypassAuth ? Constants.DEMO_EMAIL : "";
     }
 
+    /**
+     * Resolves initial screen using Firebase Auth verification state (FirebaseUser.isEmailVerified()).
+     */
     @NonNull
     public static StartDestination resolveStartDestination(boolean loggedIn,
-                                                           boolean verificationCompleted,
+                                                           boolean firebaseEmailVerified,
                                                            boolean onboardingCompleted) {
         if (!loggedIn) {
             return StartDestination.LOGIN;
         }
-        if (!verificationCompleted) {
+        if (!firebaseEmailVerified) {
             return StartDestination.VERIFY_EMAIL;
         }
         if (!onboardingCompleted) {
@@ -195,6 +198,15 @@ public final class SessionManager {
         FirebaseAuth auth = FirebaseService.getInstance().getAuth();
         FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
         return isSessionLoggedIn(DEV_BYPASS_AUTH, fbUser != null, fbUser != null && fbUser.isAnonymous());
+    }
+
+    public static boolean isEmailVerifiedNow() {
+        if (DEV_BYPASS_AUTH) {
+            return true;
+        }
+        FirebaseAuth auth = FirebaseService.getInstance().getAuth();
+        FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
+        return fbUser != null && !fbUser.isAnonymous() && fbUser.isEmailVerified();
     }
 
     @NonNull

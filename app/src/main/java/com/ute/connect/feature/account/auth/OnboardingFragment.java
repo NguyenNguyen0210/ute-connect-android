@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -57,14 +58,13 @@ public class OnboardingFragment extends Fragment {
                 Constants.FACULTIES
         );
         binding.actvFaculty.setAdapter(facultyAdapter);
-        if (Constants.FACULTIES.length > 0) {
-            binding.actvFaculty.setText(Constants.FACULTIES[0], false);
-        }
     }
 
     private void setupCommunitiesList() {
         adapter = new OnboardingCommunityAdapter();
         adapter.setOnSelectionChangedListener(this::updateSelectedCounter);
+        adapter.setOnLimitReachedListener(() ->
+                Toast.makeText(requireContext(), R.string.tv1_onboarding_max_communities, Toast.LENGTH_SHORT).show());
         binding.rvCommunities.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvCommunities.setAdapter(adapter);
     }

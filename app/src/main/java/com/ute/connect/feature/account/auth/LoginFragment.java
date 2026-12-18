@@ -11,10 +11,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
 import com.ute.connect.R;
-import com.ute.connect.core.firebase.FirebaseService;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.utils.Constants;
 import com.ute.connect.databinding.FragmentLoginBinding;
@@ -92,22 +89,19 @@ public class LoginFragment extends Fragment {
             }
         });
 
-        viewModel.getLoggedInUser().observe(getViewLifecycleOwner(), user -> {
-            if (user == null) {
+        viewModel.getLoginResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null) {
                 return;
             }
-            viewModel.consumeLoggedInUser();
-            FirebaseAuth auth = FirebaseService.getInstance().getAuth();
-            FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
-            boolean firebaseVerified = fbUser != null && fbUser.isEmailVerified();
-            boolean verificationCompleted = user.hasCompletedVerification(firebaseVerified);
+            viewModel.consumeLoginResult();
             SessionManager.StartDestination dest = SessionManager.resolveStartDestination(
-                    true, verificationCompleted, user.isOnboardingCompleted());
+                    true, result.firebaseEmailVerified, result.user.isOnboardingCompleted());
             if (dest == SessionManager.StartDestination.VERIFY_EMAIL) {
                 Bundle args = new Bundle();
-                String mail = user.getEmail() != null && !user.getEmail().isEmpty()
-                        ? user.getEmail() : SessionManager.getCurrentEmail();
+                String mail = result.user.getEmail() != null && !result.user.getEmail().isEmpty()
+                        ? result.user.getEmail() : SessionManager.getCurrentEmail();
                 args.putString(Constants.ARG_EMAIL, mail);
+                args.putBoolean(VerifyEmailFragment.ARG_EMAIL_SENT, false);
                 NavHostFragment.findNavController(this).navigate(R.id.action_login_to_verify, args);
             } else if (dest == SessionManager.StartDestination.ONBOARDING) {
                 NavHostFragment.findNavController(this).navigate(R.id.action_login_to_onboarding);
