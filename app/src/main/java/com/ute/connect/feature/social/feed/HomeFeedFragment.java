@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.ute.connect.R;
 import com.ute.connect.core.model.Post;
+import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.core.ui.PostAdapter;
 import com.ute.connect.databinding.FragmentHomeFeedBinding;
 import com.ute.connect.feature.social.viewmodel.FeedViewModel;
@@ -75,8 +76,10 @@ public class HomeFeedFragment extends Fragment implements PostAdapter.PostIntera
         // Lắng nghe dữ liệu từ ViewModel
         observeViewModel();
 
-        // Tải danh sách bài viết theo tab hiện tại
-        viewModel.refreshCurrentFeed();
+        // Chỉ tải dữ liệu bảng tin khi phiên đã xác minh email (tránh đọc dữ liệu riêng lúc chưa xác minh)
+        if (SessionManager.isEmailVerifiedNow()) {
+            viewModel.refreshCurrentFeed();
+        }
     }
 
     private void observeViewModel() {

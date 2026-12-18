@@ -50,4 +50,85 @@
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/bottom_nav_menu" />
 
+    <LinearLayout
+        android:id="@+id/layoutSessionGate"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/ute_background"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_xl"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/ic_ute_connect_logo" />
+
+        <ProgressBar
+            android:id="@+id/pbSessionGate"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:indeterminateTint="@color/ute_primary" />
+
+        <TextView
+            android:id="@+id/tvSessionGateMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:gravity="center"
+            android:text="@string/tv1_session_gate_checking"
+            android:textColor="@color/ute_text_secondary"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutSessionGateError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvSessionGateError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/tv1_session_gate_network_error"
+                android:textColor="@color/ute_danger"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSessionGateRetry"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/tv1_session_gate_retry"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/ute_primary"
+                app:cornerRadius="@dimen/radius_button" />
+
+            <TextView
+                android:id="@+id/btnSessionGateLogout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:text="@string/tv1_verify_back_to_login"
+                android:textColor="@color/ute_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

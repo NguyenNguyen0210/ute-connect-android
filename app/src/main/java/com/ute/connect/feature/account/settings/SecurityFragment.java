@@ -177,12 +177,19 @@ public class SecurityFragment extends Fragment {
     private void confirmRevokeSession(@NonNull UserSession session) {
         String device = session.getDeviceName() != null && !session.getDeviceName().isEmpty()
                 ? session.getDeviceName() : "Thiết bị";
+        boolean isCurrent = session.isCurrent();
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.tv1_security_session_revoke_title)
-                .setMessage(getString(R.string.tv1_security_session_revoke_msg, device))
+                .setTitle(isCurrent
+                        ? R.string.tv1_security_session_revoke_title
+                        : R.string.tv1_security_session_remove_title)
+                .setMessage(getString(isCurrent
+                        ? R.string.tv1_security_session_revoke_msg
+                        : R.string.tv1_security_session_remove_msg, device))
                 .setNegativeButton(R.string.tv1_settings_cancel, null)
-                .setPositiveButton(R.string.tv1_security_session_revoke, (d, which) -> {
-                    pendingCurrentSessionSignOut = session.isCurrent();
+                .setPositiveButton(isCurrent
+                        ? R.string.tv1_security_session_revoke
+                        : R.string.tv1_security_session_remove_record, (d, which) -> {
+                    pendingCurrentSessionSignOut = isCurrent;
                     viewModel.revokeSession(session.getSessionId());
                 })
                 .show();
@@ -192,6 +199,10 @@ public class SecurityFragment extends Fragment {
         if (sessionsBinding == null || sessionAdapter == null) {
             return;
         }
+        boolean fromFirestore = Boolean.TRUE.equals(viewModel.getSessionsFromFirestore().getValue());
+        sessionsBinding.tvSessionsSource.setText(fromFirestore
+                ? R.string.tv1_security_sessions_source_firestore
+                : R.string.tv1_security_sessions_source_local);
         sessionAdapter.submitList(list);
         boolean empty = list.isEmpty();
         sessionsBinding.rvSessions.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -208,14 +219,18 @@ public class SecurityFragment extends Fragment {
             }
             FirebaseAuth auth = FirebaseService.getInstance().getAuth();
             FirebaseUser fbUser = auth != null ? auth.getCurrentUser() : null;
-            boolean verified = user.isEmailVerified()
-                    || (fbUser != null && fbUser.isEmailVerified());
-
-            binding.tvEmailStatus.setText(verified
-                    ? R.string.tv1_security_email_verified
-                    : R.string.tv1_security_email_unverified);
-            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(),
-                    verified ? R.color.ute_success : R.color.ute_warning));
+            if (fbUser != null && !fbUser.isAnonymous()) {
+                fbUser.reload().addOnCompleteListener(task -> {
+                    if (binding == null || !isAdded()) {
+                        return;
+                    }
+                    FirebaseUser refreshed = auth.getCurrentUser();
+                    boolean fbVerified = refreshed != null && refreshed.isEmailVerified();
+                    bindEmailVerificationBadge(fbVerified);
+                });
+            } else {
+                bindEmailVerificationBadge(false);
+            }
         });
 
         viewModel.getSessions().observe(getViewLifecycleOwner(), list -> {
@@ -270,9 +285,9 @@ public class SecurityFragment extends Fragment {
                 return;
             }
             viewModel.consumeRevokedSessionId();
-            Toast.makeText(requireContext(),
-                    R.string.tv1_security_session_revoked, Toast.LENGTH_SHORT).show();
             if (pendingCurrentSessionSignOut) {
+                Toast.makeText(requireContext(),
+                        R.string.tv1_security_session_revoked, Toast.LENGTH_SHORT).show();
                 pendingCurrentSessionSignOut = false;
                 if (sessionsDialog != null && sessionsDialog.isShowing()) {
                     sessionsDialog.dismiss();
@@ -283,8 +298,24 @@ public class SecurityFragment extends Fragment {
                         .build();
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.loginFragment, null, navOptions);
+            } else {
+                Toast.makeText(requireContext(),
+                        R.string.tv1_security_session_removed, Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void bindEmailVerificationBadge(boolean firebaseVerified) {
+        if (binding == null) {
+            return;
+        }
+        if (firebaseVerified) {
+            binding.tvEmailStatus.setText(R.string.tv1_security_email_verified_firebase);
+            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_success));
+        } else {
+            binding.tvEmailStatus.setText(R.string.tv1_security_email_unverified);
+            binding.tvEmailStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.ute_warning));
+        }
     }
 
     @Override

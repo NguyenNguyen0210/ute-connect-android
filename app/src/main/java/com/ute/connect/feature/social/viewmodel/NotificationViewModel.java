@@ -126,32 +126,23 @@ public class NotificationViewModel extends ViewModel {
     public void markAllAsRead() {
         if (isMarkingAllRead) return;
 
-        List<String> unreadIds = new ArrayList<>();
-        for (NotificationItem n : allNotificationsCache) {
-            if (!n.isRead() && n.getId() != null && !n.getId().isEmpty()) {
-                unreadIds.add(n.getId());
-            }
-        }
-
-        if (unreadIds.isEmpty()) {
-            statusMessageLiveData.setValue("Tất cả thông báo đã được đọc");
-            return;
-        }
+        String uid = SessionManager.getCurrentUid();
+        if (uid == null || uid.trim().isEmpty()) return;
 
         isMarkingAllRead = true;
-        String uid = SessionManager.getCurrentUid();
 
-        // Optimistic update toàn bộ danh sách
+        // Optimistic update toàn bộ danh sách đang hiển thị
         for (NotificationItem n : allNotificationsCache) {
             n.setRead(true);
         }
         applyFilter();
 
-        repository.markAllAsRead(uid, unreadIds, new NotificationRepository.OnActionResultListener() {
+        repository.markAllAsRead(uid, new NotificationRepository.OnActionResultListener() {
             @Override
             public void onSuccess() {
                 isMarkingAllRead = false;
                 statusMessageLiveData.setValue("Đã đánh dấu đọc tất cả thông báo");
+                loadNotifications();
             }
 
             @Override

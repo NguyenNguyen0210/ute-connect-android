@@ -89,7 +89,8 @@ public class FeedViewModel extends ViewModel {
     public void loadForYouPosts() {
         currentFilter = FilterType.FOR_YOU;
         isLoadingLiveData.setValue(true);
-        repository.getForYouPosts(new PostRepository.OnPostLoadedListener() {
+        String uid = SessionManager.getCurrentUid();
+        repository.getForYouPosts(uid, new PostRepository.OnPostLoadedListener() {
             @Override
             public void onSuccess(List<Post> posts) {
                 postsLiveData.setValue(posts);

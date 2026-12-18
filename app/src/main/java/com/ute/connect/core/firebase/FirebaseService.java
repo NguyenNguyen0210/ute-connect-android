@@ -6,8 +6,10 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.ute.connect.BuildConfig;
 
 /**
  * [BASE] Singleton wrapper around Firebase services (Auth & Cloud Firestore — Spark free plan).
@@ -34,8 +36,30 @@ public final class FirebaseService {
         }
         this.configured = hasApp;
         if (configured) {
-            this.auth = FirebaseAuth.getInstance();
-            this.firestore = FirebaseFirestore.getInstance();
+            if (BuildConfig.USE_FIREBASE_EMULATOR) {
+                FirebaseApp defaultApp = FirebaseApp.getInstance();
+                FirebaseApp emuApp = null;
+                for (FirebaseApp app : FirebaseApp.getApps(context)) {
+                    if ("emulator".equals(app.getName())) {
+                        emuApp = app;
+                        break;
+                    }
+                }
+                if (emuApp == null) {
+                    FirebaseOptions emuOptions = new FirebaseOptions.Builder(defaultApp.getOptions())
+                            .setProjectId("demo-ute-connect")
+                            .build();
+                    emuApp = FirebaseApp.initializeApp(context, emuOptions, "emulator");
+                }
+                this.auth = FirebaseAuth.getInstance(emuApp);
+                this.firestore = FirebaseFirestore.getInstance(emuApp);
+                this.auth.useEmulator("127.0.0.1", 9099);
+                this.firestore.useEmulator("127.0.0.1", 8088);
+                Log.w(TAG, "Connected Firebase Auth & Firestore to LOCAL EMULATOR demo-ute-connect (test build only).");
+            } else {
+                this.auth = FirebaseAuth.getInstance();
+                this.firestore = FirebaseFirestore.getInstance();
+            }
         } else {
             this.auth = null;
             this.firestore = null;

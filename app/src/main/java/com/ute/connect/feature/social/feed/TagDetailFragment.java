@@ -29,7 +29,7 @@ public class TagDetailFragment extends Fragment implements PostAdapter.PostInter
     private TagDetailViewModel viewModel;
     private PostAdapter postAdapter;
 
-    private String tagSlug = "it002";
+    private String tagSlug = "";
     private Tag currentTag = null;
 
     @Nullable
@@ -55,6 +55,21 @@ public class TagDetailFragment extends Fragment implements PostAdapter.PostInter
 
         binding.recyclerViewPosts.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerViewPosts.setAdapter(postAdapter);
+
+        if (tagSlug.isEmpty()) {
+            binding.tvToolbarTitle.setText(R.string.error_tag_not_found);
+            binding.tvTagCode.setText(R.string.error_tag_not_found);
+            binding.tvCourseBadge.setVisibility(View.GONE);
+            binding.tvTagTitle.setVisibility(View.GONE);
+            binding.tvTagPostCount.setVisibility(View.GONE);
+            binding.tvVerifiedNote.setVisibility(View.GONE);
+            binding.chipGroupFilter.setVisibility(View.GONE);
+            binding.recyclerViewPosts.setVisibility(View.GONE);
+            binding.tvEmptyPosts.setText(R.string.error_tag_not_found);
+            binding.tvEmptyPosts.setVisibility(View.VISIBLE);
+            binding.btnBack.setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+            return;
+        }
 
         // Hiển thị tiêu đề sơ bộ ngay khi mở màn hình
         String initialCode = tagSlug.toUpperCase(Locale.ROOT);

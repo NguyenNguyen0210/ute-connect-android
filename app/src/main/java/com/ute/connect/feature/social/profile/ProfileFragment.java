@@ -161,7 +161,7 @@ public class ProfileFragment extends Fragment implements
         currentUser = user;
 
         String displayName = (user.getDisplayName() != null && !user.getDisplayName().trim().isEmpty())
-                ? user.getDisplayName().trim() : Constants.DEMO_DISPLAY_NAME;
+                ? user.getDisplayName().trim() : getString(R.string.default_student_name);
         binding.tvDisplayName.setText(displayName);
         binding.tvAvatarInitials.setText(extractInitials(displayName));
 
@@ -186,8 +186,7 @@ public class ProfileFragment extends Fragment implements
             binding.tvFaculty.setText(facultyLine);
             binding.tvFaculty.setVisibility(View.VISIBLE);
         } else {
-            binding.tvFaculty.setText(getString(R.string.format_profile_faculty, Constants.DEMO_FACULTY));
-            binding.tvFaculty.setVisibility(View.VISIBLE);
+            binding.tvFaculty.setVisibility(View.GONE);
         }
 
         String bio = user.getBio() != null ? user.getBio().trim() : "";

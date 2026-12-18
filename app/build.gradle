@@ -9,6 +9,7 @@ if (localPropsFile.exists()) {
 }
 def r2Endpoint = localProps.getProperty("R2_UPLOAD_ENDPOINT", "")
 def r2ApiKey = localProps.getProperty("R2_UPLOAD_API_KEY", "")
+def useFirebaseEmulator = project.hasProperty("USE_FIREBASE_EMULATOR") && project.property("USE_FIREBASE_EMULATOR").toString().toBoolean()
 
 android {
     namespace 'com.ute.connect'
@@ -21,11 +22,11 @@ android {
         versionCode 1
         versionName "1.0.0"
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField "String", "R2_UPLOAD_ENDPOINT", "\"${r2Endpoint}\""
         buildConfigField "String", "R2_UPLOAD_API_KEY", "\"${r2ApiKey}\""
+        buildConfigField "boolean", "USE_FIREBASE_EMULATOR", "${useFirebaseEmulator}"
     }
 
     buildTypes {
@@ -74,11 +75,6 @@ dependencies {
     // Image loading
     implementation 'com.github.bumptech.glide:glide:4.16.0'
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
-
-    // Testing
-    testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 }
 
 // Automatically activates Firebase Google Services once app/google-services.json is placed in app/

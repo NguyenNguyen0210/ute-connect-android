@@ -42,6 +42,7 @@
     <string name="tv1_onboarding_faculty_hint">Chọn khoa / ngành</string>
     <string name="tv1_onboarding_communities_label">Cộng đồng đề xuất</string>
     <string name="tv1_onboarding_selected_count">Đã chọn %1$d/3</string>
+    <string name="tv1_onboarding_max_communities">Bạn chỉ có thể chọn tối đa 3 cộng đồng.</string>
     <string name="tv1_onboarding_join">Chọn</string>
     <string name="tv1_onboarding_joined">Đã chọn</string>
     <string name="tv1_onboarding_member_count">%1$d thành viên</string>
@@ -53,16 +54,20 @@
 
     <!-- T02: Verify Email (Screen 03) -->
     <string name="tv1_verify_title">Xác minh email</string>
-    <string name="tv1_verify_subtitle">Mã xác minh đã gửi tới %1$s</string>
+    <string name="tv1_verify_subtitle">Chúng tôi đã gửi liên kết xác minh đến địa chỉ email của bạn.</string>
+    <string name="tv1_verify_instruction">Vui lòng kiểm tra hộp thư đến và cả mục Thư rác (Spam), nhấn vào liên kết xác minh trong email rồi quay lại ứng dụng.</string>
+    <string name="tv1_verify_primary_button">Tôi đã xác minh email</string>
+    <string name="tv1_verify_resend_button">Gửi lại email</string>
+    <string name="tv1_verify_resend_countdown">Gửi lại email sau %1$ds</string>
+    <string name="tv1_verify_email_sent_status">Đã gửi liên kết xác minh đến email của bạn.</string>
     <string name="tv1_verify_change_email">Đổi email</string>
-    <string name="tv1_verify_otp_instruction">Nhập mã OTP 6 số hoặc bấm liên kết xác minh trong hộp thư.</string>
-    <string name="tv1_verify_demo_otp_hint">Mã OTP demo (Firestore): %1$s</string>
-    <string name="tv1_verify_resend_countdown">Gửi lại sau %1$ds</string>
-    <string name="tv1_verify_resend_now">Gửi lại mã</string>
-    <string name="tv1_verify_button">Xác minh</string>
-    <string name="tv1_verify_check_link_button">Tôi đã bấm liên kết trong email</string>
-    <string name="tv1_verify_error_incomplete_otp">Vui lòng nhập đủ 6 chữ số OTP.</string>
-    <string name="tv1_verify_success">Xác minh email thành công!</string>
+    <string name="tv1_verify_back_to_login">Quay lại đăng nhập</string>
+    <string name="tv1_verify_success_firebase">Xác minh email thành công!</string>
+
+    <!-- Startup Session Gate -->
+    <string name="tv1_session_gate_checking">Đang kiểm tra trạng thái tài khoản…</string>
+    <string name="tv1_session_gate_network_error">Không thể kiểm tra trạng thái xác minh do lỗi kết nối mạng. Vui lòng thử lại.</string>
+    <string name="tv1_session_gate_retry">Thử lại</string>
 
     <!-- T02: Forgot Password (Screen 04) -->
     <string name="tv1_forgot_title">Quên mật khẩu</string>
@@ -128,6 +133,7 @@
     <string name="tv1_security_title">Bảo mật tài khoản</string>
     <string name="tv1_security_email_section">Trạng thái xác minh email</string>
     <string name="tv1_security_email_verified">Đã xác minh</string>
+    <string name="tv1_security_email_verified_firebase">Đã xác minh (Firebase)</string>
     <string name="tv1_security_email_unverified">Chưa xác minh</string>
     <string name="tv1_security_actions_section">Tùy chọn bảo mật</string>
     <string name="tv1_security_change_password">Đổi mật khẩu</string>
@@ -142,13 +148,19 @@
     <string name="tv1_security_change_pw_button">Cập nhật mật khẩu</string>
     <string name="tv1_security_change_pw_success">Đổi mật khẩu thành công!</string>
     <string name="tv1_security_sessions_title">Phiên đăng nhập hiện tại</string>
-    <string name="tv1_security_sessions_subtitle">Danh sách thiết bị đã đăng nhập vào tài khoản UTE Connect của bạn.</string>
+    <string name="tv1_security_sessions_subtitle">Danh sách thiết bị đã ghi nhận trên tài khoản. Xóa phiên khác chỉ xóa bản ghi thiết bị trên Firestore.</string>
+    <string name="tv1_security_sessions_source_firestore">Nguồn: Bản ghi phiên thiết bị trên Firestore</string>
+    <string name="tv1_security_sessions_source_local">Nguồn: Dữ liệu dự phòng trên thiết bị này</string>
     <string name="tv1_security_session_this_device">Thiết bị này</string>
     <string name="tv1_security_session_revoke">Đăng xuất</string>
+    <string name="tv1_security_session_remove_record">Xóa bản ghi</string>
     <string name="tv1_security_session_empty">Không có phiên đăng nhập nào.</string>
     <string name="tv1_security_session_revoke_title">Đăng xuất thiết bị</string>
     <string name="tv1_security_session_revoke_msg">Bạn có chắc muốn đăng xuất phiên trên thiết bị \"%1$s\"?</string>
     <string name="tv1_security_session_revoked">Đã đăng xuất thiết bị.</string>
+    <string name="tv1_security_session_remove_title">Xóa bản ghi thiết bị?</string>
+    <string name="tv1_security_session_remove_msg">Xóa bản ghi phiên của \"%1$s\" khỏi danh sách thiết bị? Thao tác này chỉ xóa bản ghi trên Firestore, không đăng xuất từ xa trên thiết bị kia.</string>
+    <string name="tv1_security_session_removed">Đã xóa bản ghi thiết bị khỏi danh sách.</string>
 
     <!-- T10: Legal / Community Rules (Screen 20) -->
     <string name="tv1_legal_title">Nội quy &amp; quyền riêng tư</string>

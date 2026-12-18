@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.ute.connect.R;
 import com.ute.connect.core.model.UserSession;
 import com.ute.connect.core.utils.TimeUtils;
 import com.ute.connect.databinding.ItemSessionBinding;
@@ -71,6 +72,9 @@ public class SessionAdapter extends RecyclerView.Adapter<SessionAdapter.SessionV
             binding.tvDeviceName.setText(device);
             binding.tvSessionMeta.setText(platform + " · " + relative);
             binding.tvCurrentBadge.setVisibility(session.isCurrent() ? View.VISIBLE : View.GONE);
+            binding.btnRevoke.setText(session.isCurrent()
+                    ? R.string.tv1_security_session_revoke
+                    : R.string.tv1_security_session_remove_record);
             binding.btnRevoke.setOnClickListener(v -> listener.onRevokeClick(session));
         }
     }

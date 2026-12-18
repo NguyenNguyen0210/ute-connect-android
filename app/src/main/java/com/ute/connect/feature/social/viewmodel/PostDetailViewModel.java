@@ -9,6 +9,7 @@ import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
 import com.ute.connect.core.session.SessionManager;
 import com.ute.connect.feature.social.data.PostRepository;
+import com.ute.connect.feature.social.feed.PostDetailHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -28,6 +29,9 @@ public class PostDetailViewModel extends ViewModel {
     private final MutableLiveData<String> statusMessageLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isCommentAddedLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isPostDeletedLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> isReportingLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> reportSubmittedLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> postNotFoundLiveData = new MutableLiveData<>(false);
 
     private boolean isVotingPost = false;
     private boolean isTogglingSave = false;
@@ -81,22 +85,48 @@ public class PostDetailViewModel extends ViewModel {
         return isPostDeletedLiveData;
     }
 
-    public void loadPostAndComments(String postId) {
-        if (postId == null || postId.isEmpty()) return;
+    public LiveData<Boolean> getIsReporting() {
+        return isReportingLiveData;
+    }
 
+    public LiveData<Boolean> getReportSubmitted() {
+        return reportSubmittedLiveData;
+    }
+
+    public void consumeReportSubmitted() {
+        reportSubmittedLiveData.setValue(false);
+    }
+
+    public LiveData<Boolean> getPostNotFound() {
+        return postNotFoundLiveData;
+    }
+
+    public void loadPostAndComments(String postId) {
+        if (postId == null || postId.trim().isEmpty()) {
+            postNotFoundLiveData.setValue(true);
+            isLoadingLiveData.setValue(false);
+            return;
+        }
+
+        postNotFoundLiveData.setValue(false);
         isLoadingLiveData.setValue(true);
         loadUserVote(postId);
         loadSavedState(postId);
         repository.getPostById(postId, new PostRepository.OnSinglePostLoadedListener() {
             @Override
             public void onSuccess(Post post) {
+                postNotFoundLiveData.setValue(false);
                 postLiveData.setValue(post);
                 loadComments(postId);
             }
 
             @Override
             public void onError(Exception e) {
-                errorLiveData.setValue("Lỗi tải bài viết: " + e.getMessage());
+                if (e instanceof PostRepository.PostNotFoundException) {
+                    postNotFoundLiveData.setValue(true);
+                } else {
+                    errorLiveData.setValue("Lỗi tải bài viết: " + e.getMessage());
+                }
                 isLoadingLiveData.setValue(false);
             }
         });
@@ -301,6 +331,38 @@ public class PostDetailViewModel extends ViewModel {
             public void onError(Exception e) {
                 isLoadingLiveData.setValue(false);
                 errorLiveData.setValue("Lỗi xóa bài viết: " + e.getMessage());
+            }
+        });
+    }
+
+    public void reportPost(String postId, String reason) {
+        if (Boolean.TRUE.equals(isReportingLiveData.getValue())) {
+            return;
+        }
+        Post current = postLiveData.getValue();
+        if (current == null || postId == null || postId.trim().isEmpty()) {
+            errorLiveData.setValue("Dữ liệu bài viết chưa sẵn sàng.");
+            return;
+        }
+        String currentUid = SessionManager.getCurrentUid();
+        if (!PostDetailHelper.canReport(currentUid, current.getAuthorId())) {
+            errorLiveData.setValue("Bạn không thể tự báo cáo bài viết của chính mình.");
+            return;
+        }
+        isReportingLiveData.setValue(true);
+        repository.reportPost(postId, currentUid, reason, new PostRepository.OnActionResultListener() {
+            @Override
+            public void onSuccess() {
+                isReportingLiveData.setValue(false);
+                reportSubmittedLiveData.setValue(true);
+                statusMessageLiveData.setValue("Đã gửi báo cáo vi phạm. Cảm ơn bạn đã đóng góp!");
+            }
+
+            @Override
+            public void onError(Exception e) {
+                isReportingLiveData.setValue(false);
+                String msg = e != null && e.getMessage() != null ? e.getMessage() : "Lỗi không xác định";
+                errorLiveData.setValue("Không thể gửi báo cáo: " + msg);
             }
         });
     }
