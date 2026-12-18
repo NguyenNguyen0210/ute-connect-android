@@ -16,5 +16,4 @@
     <string name="action_create_post">Tạo bài viết</string>
     <string name="action_back">Quay lại</string>
     <string name="action_retry">Thử lại</string>
-    <string name="placeholder_todo_hint">Màn hình Base (T00) — Sẵn sàng để triển khai chi tiết theo TASKS.md</string>
 </resources>
