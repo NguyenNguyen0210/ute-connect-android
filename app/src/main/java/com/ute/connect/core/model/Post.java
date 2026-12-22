@@ -1,6 +1,7 @@
 package com.ute.connect.core.model;
 
 import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.Exclude;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,7 +16,8 @@ public class Post {
     private String content;
     private List<String> tags;
     private String imageUrl;
-    private int upvoteCount;
+    private int upvoteCount; // Net votes (upvotes minus downvotes)
+    private Long downvoteCount;
     private int commentCount;
     private Timestamp createdAt;
 
@@ -71,6 +73,10 @@ public class Post {
 
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    @Exclude
+    public Long getDownvoteCount() { return downvoteCount; }
+    public void setDownvoteCount(Long count) { downvoteCount = count; }
 
     public int getUpvoteCount() { return upvoteCount; }
     public void setUpvoteCount(int upvoteCount) { this.upvoteCount = upvoteCount; }

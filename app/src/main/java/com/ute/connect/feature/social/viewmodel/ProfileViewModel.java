@@ -203,7 +203,7 @@ public class ProfileViewModel extends ViewModel {
 
         postRepository.votePost(postId, uid, targetVote, new PostRepository.OnVoteResultListener() {
             @Override
-            public void onSuccess(int newVoteState, int newUpvoteCount) {
+            public void onSuccess(int newVoteState, int newUpvoteCount, Long downvotes) {
                 pendingVotes.remove(postId);
 
                 Map<String, Integer> currentVotes = userVotesLiveData.getValue();
@@ -216,8 +216,8 @@ public class ProfileViewModel extends ViewModel {
                 }
                 userVotesLiveData.setValue(updatedVotes);
 
-                updatePostUpvoteCount(userPostsLiveData, postId, newUpvoteCount);
-                updatePostUpvoteCount(savedPostsLiveData, postId, newUpvoteCount);
+                updatePostVoteCounts(userPostsLiveData, postId, newUpvoteCount, downvotes);
+                updatePostVoteCounts(savedPostsLiveData, postId, newUpvoteCount, downvotes);
             }
 
             @Override
@@ -228,13 +228,14 @@ public class ProfileViewModel extends ViewModel {
         });
     }
 
-    private void updatePostUpvoteCount(MutableLiveData<List<Post>> targetLiveData, String postId, int newUpvoteCount) {
+    private void updatePostVoteCounts(MutableLiveData<List<Post>> targetLiveData, String postId, int newUpvoteCount, Long downvotes) {
         List<Post> current = targetLiveData.getValue();
         if (current == null || current.isEmpty()) return;
         boolean changed = false;
         for (Post p : current) {
             if (postId.equals(p.getId())) {
                 p.setUpvoteCount(newUpvoteCount);
+                p.setDownvoteCount(downvotes);
                 changed = true;
                 break;
             }

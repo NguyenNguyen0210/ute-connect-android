@@ -117,6 +117,12 @@ public class PostDetailViewModel extends ViewModel {
             public void onSuccess(Post post) {
                 postNotFoundLiveData.setValue(false);
                 postLiveData.setValue(post);
+                repository.countDownvotes(postId).addOnSuccessListener(count -> {
+                    if (postLiveData.getValue() == post && post.getDownvoteCount() == null) {
+                        post.setDownvoteCount(count);
+                        postLiveData.setValue(post);
+                    }
+                });
                 loadComments(postId);
             }
 
@@ -217,12 +223,13 @@ public class PostDetailViewModel extends ViewModel {
 
         repository.votePost(postId, uid, targetVote, new PostRepository.OnVoteResultListener() {
             @Override
-            public void onSuccess(int newVoteState, int newUpvoteCount) {
+            public void onSuccess(int newVoteState, int newUpvoteCount, Long downvotes) {
                 isVotingPost = false;
                 userVoteLiveData.setValue(newVoteState);
                 Post current = postLiveData.getValue();
                 if (current != null) {
                     current.setUpvoteCount(newUpvoteCount);
+                    current.setDownvoteCount(downvotes);
                     postLiveData.setValue(current);
                 } else {
                     loadPostAndComments(postId);

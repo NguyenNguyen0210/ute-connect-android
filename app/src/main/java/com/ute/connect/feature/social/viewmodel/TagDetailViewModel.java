@@ -160,7 +160,7 @@ public class TagDetailViewModel extends ViewModel {
 
         postRepository.votePost(postId, uid, targetVote, new PostRepository.OnVoteResultListener() {
             @Override
-            public void onSuccess(int newVoteState, int newUpvoteCount) {
+            public void onSuccess(int newVoteState, int newUpvoteCount, Long downvotes) {
                 pendingVotes.remove(postId);
 
                 Map<String, Integer> currentVotes = userVotesLiveData.getValue();
@@ -178,6 +178,7 @@ public class TagDetailViewModel extends ViewModel {
                     for (Post p : currentPosts) {
                         if (postId.equals(p.getId())) {
                             p.setUpvoteCount(newUpvoteCount);
+                            p.setDownvoteCount(downvotes);
                             break;
                         }
                     }

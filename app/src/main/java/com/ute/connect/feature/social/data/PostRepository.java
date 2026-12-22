@@ -8,6 +8,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.AggregateSource;
 import com.ute.connect.core.firebase.FirebaseService;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
@@ -65,7 +66,7 @@ public class PostRepository {
     }
 
     public interface OnVoteResultListener {
-        void onSuccess(int newVoteState, int newUpvoteCount);
+        void onSuccess(int newVoteState, int newUpvoteCount, Long downvotes);
         void onError(Exception e);
     }
 
@@ -407,7 +408,8 @@ public class PostRepository {
                     notificationRepository.createNotification(postMeta[0], "UPVOTE", msg, postId);
                 }
                 if (listener != null) {
-                    listener.onSuccess(result[0], result[1]);
+                    countDownvotes(postId).addOnCompleteListener(task ->
+                            listener.onSuccess(result[0], result[1], task.isSuccessful() ? task.getResult() : null));
                 }
             }
         }).addOnFailureListener(e -> {
@@ -440,44 +442,39 @@ public class PostRepository {
                 });
     }
 
-    // Lấy trạng thái vote của user cho danh sách bài viết
+    public Task<Long> countDownvotes(String postId) {
+        return db.collection(Constants.COL_POSTS).document(postId)
+                .collection(Constants.SUB_VOTES).whereEqualTo("voteType", -1)
+                .count().get(AggregateSource.SERVER)
+                .onSuccessTask(snapshot -> Tasks.forResult(snapshot.getCount()));
+    }
+
     public void getUserVotesForPosts(List<Post> posts, String uid, OnUserVotesLoadedListener listener) {
         if (posts == null || posts.isEmpty() || uid == null || uid.isEmpty()) {
             if (listener != null) listener.onSuccess(new HashMap<>());
             return;
         }
 
-        List<String> postIds = new ArrayList<>();
-        List<Task<DocumentSnapshot>> tasks = new ArrayList<>();
+        Map<String, Integer> votes = new HashMap<>();
+        List<Task<?>> tasks = new ArrayList<>();
         for (Post post : posts) {
             if (post != null && post.getId() != null && !post.getId().isEmpty()) {
-                postIds.add(post.getId());
+                tasks.add(countDownvotes(post.getId()).addOnSuccessListener(count -> {
+                    if (post.getDownvoteCount() == null) post.setDownvoteCount(count);
+                }));
                 tasks.add(db.collection(Constants.COL_POSTS)
                         .document(post.getId())
                         .collection(Constants.SUB_VOTES)
                         .document(uid)
-                        .get());
+                        .get().addOnSuccessListener(snapshot -> {
+                            int vote = extractVoteType(snapshot);
+                            if (vote != 0) votes.put(post.getId(), vote);
+                        }));
             }
-        }
-
-        if (tasks.isEmpty()) {
-            if (listener != null) listener.onSuccess(new HashMap<>());
-            return;
         }
 
         Tasks.whenAllComplete(tasks)
                 .addOnSuccessListener(completedTasks -> {
-                    Map<String, Integer> votes = new HashMap<>();
-                    for (int i = 0; i < completedTasks.size(); i++) {
-                        Task<?> task = completedTasks.get(i);
-                        if (task.isSuccessful() && task.getResult() instanceof DocumentSnapshot) {
-                            DocumentSnapshot snap = (DocumentSnapshot) task.getResult();
-                            int voteType = extractVoteType(snap);
-                            if (voteType != 0) {
-                                votes.put(postIds.get(i), voteType);
-                            }
-                        }
-                    }
                     if (listener != null) listener.onSuccess(votes);
                 })
                 .addOnFailureListener(e -> {

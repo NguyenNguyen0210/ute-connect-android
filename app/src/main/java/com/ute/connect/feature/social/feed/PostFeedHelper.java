@@ -13,6 +13,11 @@ import java.util.Set;
 public final class PostFeedHelper {
     private PostFeedHelper() {}
 
+    private static long score(Post post) {
+        // upvoteCount already includes downvotes as negative votes.
+        return (long) post.getUpvoteCount() + 2L * post.getCommentCount();
+    }
+
     public static List<Post> rankForYouPosts(List<Post> candidates, Set<String> joinedCommunitySlugs, int limit) {
         List<Post> result = new ArrayList<>();
         if (candidates == null || candidates.isEmpty() || limit <= 0) {
@@ -33,8 +38,8 @@ public final class PostFeedHelper {
         }
 
         Comparator<Post> popularityOrder = (a, b) -> {
-            int voteCmp = Integer.compare(b.getUpvoteCount(), a.getUpvoteCount());
-            if (voteCmp != 0) return voteCmp;
+            int scoreCmp = Long.compare(score(b), score(a));
+            if (scoreCmp != 0) return scoreCmp;
             long ta = a.getCreatedAt() != null ? a.getCreatedAt().toDate().getTime() : 0L;
             long tb = b.getCreatedAt() != null ? b.getCreatedAt().toDate().getTime() : 0L;
             return Long.compare(tb, ta);

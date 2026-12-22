@@ -46,6 +46,13 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         this.listener = listener;
     }
 
+    public static void bindVoteCounts(ItemPostCardBinding card, Post post) {
+        Long downvotes = post.getDownvoteCount();
+        card.tvDownvoteCount.setText(downvotes == null ? "–" : String.valueOf(downvotes));
+        card.tvUpvoteCount.setText(downvotes == null ? "–" :
+                String.valueOf(Math.max(0L, post.getUpvoteCount() + downvotes)));
+    }
+
     public void submitList(List<Post> posts) {
         items.clear();
         if (posts != null) {
@@ -106,7 +113,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
 
             binding.tvPostTitle.setText(post.getTitle() != null ? post.getTitle() : "");
             binding.tvPostExcerpt.setText(post.getContent() != null ? post.getContent() : "");
-            binding.tvUpvoteCount.setText(String.valueOf(post.getUpvoteCount()));
+            bindVoteCounts(binding, post);
             binding.tvCommentCount.setText(String.valueOf(post.getCommentCount()));
 
             // Primary tag pill
@@ -139,7 +146,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
 
             binding.ivUpvote.setColorFilter(voteState == 1 ? primaryColor : secondaryColor);
             binding.tvUpvoteCount.setTextColor(voteState == 1 ? primaryColor : secondaryColor);
-            binding.btnDownvote.setColorFilter(voteState == -1 ? dangerColor : secondaryColor);
+            binding.tvDownvoteCount.setTextColor(voteState == -1 ? dangerColor : secondaryColor);
+            binding.ivDownvote.setColorFilter(voteState == -1 ? dangerColor : secondaryColor);
 
             // Saved highlight
             boolean isSaved = post.getId() != null && savedPostIds.contains(post.getId());

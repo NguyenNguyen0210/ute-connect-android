@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.bumptech.glide.Glide;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.ute.connect.R;
+import com.ute.connect.core.ui.PostAdapter;
 import com.ute.connect.core.model.Comment;
 import com.ute.connect.core.model.Post;
 import com.ute.connect.core.session.SessionManager;
@@ -178,7 +179,7 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
         binding.postCard.tvPostExcerpt.setMaxLines(Integer.MAX_VALUE);
         binding.postCard.tvPostExcerpt.setEllipsize(null);
         binding.postCard.tvPostExcerpt.setText(post.getContent() != null ? post.getContent() : "");
-        binding.postCard.tvUpvoteCount.setText(String.valueOf(post.getUpvoteCount()));
+        PostAdapter.bindVoteCounts(binding.postCard, post);
         binding.postCard.tvCommentCount.setText(String.valueOf(post.getCommentCount()));
 
         // Tag pill
@@ -231,7 +232,8 @@ public class PostDetailFragment extends Fragment implements CommentAdapter.Comme
 
         binding.postCard.ivUpvote.setColorFilter(voteState == 1 ? primaryColor : secondaryColor);
         binding.postCard.tvUpvoteCount.setTextColor(voteState == 1 ? primaryColor : secondaryColor);
-        binding.postCard.btnDownvote.setColorFilter(voteState == -1 ? dangerColor : secondaryColor);
+        binding.postCard.tvDownvoteCount.setTextColor(voteState == -1 ? dangerColor : secondaryColor);
+        binding.postCard.ivDownvote.setColorFilter(voteState == -1 ? dangerColor : secondaryColor);
     }
 
     private void updateSaveUi(@Nullable Boolean isSavedObj) {
